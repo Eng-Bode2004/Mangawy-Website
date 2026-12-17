@@ -23,7 +23,7 @@ export function HistoryPage() {
       <section className="mt-10">
         <h2 className="font-display text-2xl font-black">{t.history.read}</h2>
         {reading.length ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {reading.map(([mangaId, chapters]) => (
               <Link key={mangaId} to={`/app/manga/${mangaId}`} className="panel p-4 hover:border-orange/40">
                 <p className="font-extrabold">{mangaById(mangaId)?.title ?? mangaId}</p>

@@ -19,6 +19,7 @@ export function BootScreen({ progress, ready, onDone }: { progress: number; read
   const [leaving, setLeaving] = useState(false);
   const shown = Math.min(progress, minTimePassed ? 1 : 0.92);
   const canStart = ready && minTimePassed;
+  const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {
     lockScroll(true);
@@ -57,7 +58,8 @@ export function BootScreen({ progress, ready, onDone }: { progress: number; read
   // Portal: the pinned film section gets a transform from GSAP, which would
   // trap a fixed overlay under the site header.
   return createPortal(
-    <div ref={root} className="fixed inset-0 z-[60]" role="dialog" aria-label={t.boot.label}>
+    // Once ready, a tap anywhere starts (phones have no Enter key and the button is small).
+    <div ref={root} className={`fixed inset-0 z-[60] ${canStart ? 'cursor-pointer' : ''}`} role="dialog" aria-label={t.boot.label} onClick={canStart ? start : undefined}>
       {/* Shutters that part when the game starts */}
       <div data-shutter className="absolute inset-x-0 top-0 h-1/2 origin-top bg-void" />
       <div data-shutter className="absolute inset-x-0 bottom-0 h-1/2 origin-bottom bg-void" />
@@ -118,9 +120,9 @@ export function BootScreen({ progress, ready, onDone }: { progress: number; read
 
           <div className="mt-10 h-16">
             {canStart && (
-              <button type="button" onClick={start} className="group relative animate-rise font-display text-xl font-black tracking-[0.35em] text-ink sm:text-2xl">
+              <button type="button" onClick={(e) => { e.stopPropagation(); start(); }} className="group relative animate-rise font-display text-xl font-black tracking-[0.35em] text-ink sm:text-2xl">
                 <span className="animate-blink group-hover:animate-none">{t.boot.start}</span>
-                <span className="mt-2 block font-hud text-[11px] font-normal tracking-[0.3em] text-ink-dim">{t.boot.startHint}</span>
+                <span className="mt-2 block font-hud text-[11px] font-normal tracking-[0.3em] text-ink-dim">{touch ? t.boot.startHintTouch : t.boot.startHint}</span>
               </button>
             )}
           </div>

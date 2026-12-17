@@ -70,7 +70,7 @@ function StatusTimeline({ shop }: { shop: Shop }) {
     { label: t.merchant.timeline.items, done: false },
   ];
   return (
-    <ol className="grid gap-3 sm:grid-cols-4">
+    <ol className="grid grid-cols-1 gap-3 sm:grid-cols-4">
       {steps.map((s, i) => (
         <li key={s.label} className={`rounded-2xl border p-4 ${s.failed ? 'border-magenta/50 bg-magenta/10' : s.done ? 'border-mint/40 bg-mint/[0.07]' : s.active ? 'border-plasma/50 bg-plasma/10' : 'border-edge'}`}>
           <span className="font-hud text-xs text-ink-dim">0{i + 1}</span>
@@ -153,9 +153,9 @@ export function MerchantHome() {
 function ShopSummary({ shop }: { shop: Shop }) {
   const { t, lang } = useI18n();
   return (
-    <div className="panel mt-6 grid gap-6 p-6 sm:grid-cols-[auto_1fr]">
+    <div className="panel mt-6 grid grid-cols-1 gap-6 p-6 sm:grid-cols-[auto_1fr]">
       <div className="h-24 w-24 overflow-hidden rounded-2xl border border-edge bg-deep">{shop.logo ? <img src={shop.logo} alt="" className="h-full w-full object-contain p-2" /> : <span className="grid h-full place-items-center text-4xl">🏪</span>}</div>
-      <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         {[
           [t.merchant.fields.name, shop.name],
           [t.merchant.fields.categories, shop.categories.map((c) => t.categories[c]).join(lang === 'ar' ? '، ' : ', ')],
@@ -197,9 +197,9 @@ function Dashboard({ shop }: { shop: Shop }) {
           <p className="hud-label flex items-center gap-1.5"><BadgeCheck className="h-3.5 w-3.5 text-mint" /> {t.merchant.verifiedKicker}</p>
           <h1 className="mt-1 font-display text-3xl font-black">{shop.name}</h1>
         </div>
-        <div className="flex gap-2">
-          <Link to={`/app/shops/${shop.id}`} className="btn-ghost"><Store className="h-4 w-4" /> {t.merchant.viewShop}</Link>
-          <button type="button" className="btn-primary" onClick={() => navigate('/merchant/items/new')}><Plus className="h-4 w-4" /> {t.merchant.addItem}</button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <Link to={`/app/shops/${shop.id}`} className="btn-ghost whitespace-nowrap px-3 sm:px-6"><Store className="h-4 w-4" /> {t.merchant.viewShop}</Link>
+          <button type="button" className="btn-primary whitespace-nowrap px-3 sm:px-6" onClick={() => navigate('/merchant/items/new')}><Plus className="h-4 w-4" /> {t.merchant.addItem}</button>
         </div>
       </div>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -219,14 +219,14 @@ function Dashboard({ shop }: { shop: Shop }) {
         {loading ? <PageLoader /> : items?.length ? (
           <ul className="mt-4 space-y-2">
             {items.map((i) => (
-              <li key={i.id} className={`panel flex items-center gap-4 p-3 ${i.active ? '' : 'opacity-60'}`}>
+              <li key={i.id} className={`panel flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap sm:gap-4 ${i.active ? '' : 'opacity-60'}`}>
                 <img src={i.images[0]} alt="" className="h-16 w-16 shrink-0 rounded-xl bg-deep object-contain p-1" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[9rem] flex-1 sm:min-w-0">
                   <p className="truncate font-extrabold">{i.name}</p>
                   <p className="text-sm text-ink-muted">{money(i.price)} · {t.merchant.stockN(num(i.stock))} · {t.categories[i.category]}</p>
                   {!i.active && <p className="text-xs font-bold text-plasma">{t.merchant.hiddenTag}</p>}
                 </div>
-                <div className="flex gap-1.5">
+                <div className="ms-auto flex gap-1.5 sm:ms-0">
                   <button type="button" onClick={() => void toggle(i)} className="grid h-10 w-10 place-items-center rounded-xl border border-edge hover:border-cyan/50" aria-label={i.active ? t.merchant.hide : t.merchant.show}>{i.active ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
                   <Link to={`/merchant/items/${i.id}`} className="grid h-10 w-10 place-items-center rounded-xl border border-edge hover:border-orange/50" aria-label={t.merchant.edit}><Pencil className="h-4 w-4" /></Link>
                   <button type="button" onClick={() => void remove(i)} className="grid h-10 w-10 place-items-center rounded-xl border border-edge hover:border-magenta/50 hover:text-magenta" aria-label={t.common.remove}><Trash2 className="h-4 w-4" /></button>
@@ -309,7 +309,7 @@ function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: strin
     <div>
       <Link to="/merchant" className="text-sm font-bold text-ink-muted hover:text-ink">← {t.merchant.dashboard}</Link>
       <h1 className="mt-2 font-display text-3xl font-black">{title}</h1>
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_280px]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_280px]">
         <form onSubmit={submit} className="panel space-y-5 p-6" noValidate>
           {error && !error.field && <Alert>{error.text}</Alert>}
           <div>
@@ -333,7 +333,7 @@ function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: strin
           </div>
           <Field label={t.merchant.itemFields.name} error={err('name')}><TextInput value={v.name} onChange={(e) => set('name', e.target.value)} invalid={!!err('name')} maxLength={80} /></Field>
           <Field label={t.merchant.itemFields.description}><TextArea value={v.description} onChange={(e) => set('description', e.target.value)} maxLength={800} /></Field>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label={t.merchant.itemFields.price} error={err('price')}><TextInput type="number" min={1} step="0.5" value={v.price || ''} onChange={(e) => set('price', Number(e.target.value))} invalid={!!err('price')} dir="ltr" /></Field>
             <Field label={t.merchant.itemFields.stock} error={err('stock')}><TextInput type="number" min={0} step={1} value={v.stock} onChange={(e) => set('stock', Number(e.target.value))} invalid={!!err('stock')} dir="ltr" /></Field>
             <Field label={t.merchant.itemFields.category}>
@@ -342,7 +342,7 @@ function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: strin
               </select>
             </Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t.merchant.itemFields.anime} hint={t.merchant.itemFields.linkHint}>
               <select value={v.animeId ?? ''} onChange={(e) => set('animeId', e.target.value || undefined)} className="field">
                 <option value="">—</option>

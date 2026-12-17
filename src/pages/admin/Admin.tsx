@@ -75,7 +75,7 @@ function ReviewCard({ shop }: { shop: Shop }) {
 
   return (
     <article className="panel overflow-hidden">
-      <div className="grid gap-5 p-5 sm:grid-cols-[auto_1fr_auto]">
+      <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-[auto_1fr_auto]">
         <div className="h-20 w-20 overflow-hidden rounded-2xl border border-edge bg-deep">{shop.logo ? <img src={shop.logo} alt="" className="h-full w-full object-contain p-1.5" /> : <span className="grid h-full place-items-center text-3xl">🏪</span>}</div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -84,7 +84,7 @@ function ReviewCard({ shop }: { shop: Shop }) {
           </div>
           <p className="text-ink-muted">{shop.tagline}</p>
           <p className="mt-2 text-sm leading-relaxed">{shop.description}</p>
-          <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+          <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
             <div className="flex items-center gap-2"><dt className="text-ink-dim">{t.admin.owner}:</dt><dd className="font-semibold">{shop.ownerName}</dd></div>
             <div className="flex items-center gap-2"><dt className="text-ink-dim">{t.merchant.fields.registration}:</dt><dd dir="ltr" className="font-hud font-semibold text-cyan">{shop.registration}</dd></div>
             <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-ink-dim" /><dd>{shop.city}{shop.address ? ` · ${shop.address}` : ''}</dd></div>

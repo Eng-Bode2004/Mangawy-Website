@@ -11,7 +11,7 @@ type F3 = (a: string, b: string, c: string) => string;
 export interface Dict {
   common: { all: S; back: S; next: S; previous: S; cancel: S; save: S; remove: S; close: S; seeAll: S; noResults: S; notFound: S; error: S; egp: S; switchLanguage: S };
   nav: { classes: S; features: S; merchants: S; app: S; login: S; signup: S; continue: S };
-  boot: { label: S; tagline: S; steps: S[]; loading: S; start: S; startHint: S };
+  boot: { label: S; tagline: S; steps: S[]; loading: S; start: S; startHint: S; startHintTouch: S };
   film: {
     label: S; badge: S; line1: S; line2: S; copy: S; ctaPrimary: S; ctaSecondary: S; trust: S[]; stage: S; scrollHint: S; outro: S;
     chipLevel: S; chipRank: S; chipQuest: S; chipQuestText: S; chipDrop: S; chipDropText: S;
@@ -35,7 +35,7 @@ export interface Dict {
     demoTitle: S; demoNote: S; demo: { reader: S; shop: S; pending: S; admin: S };
   };
   app: {
-    nav: { home: S; manga: S; anime: S; discover: S; community: S; shops: S; history: S; profile: S; myShop: S; admin: S };
+    nav: { home: S; manga: S; anime: S; discover: S; community: S; shops: S; history: S; profile: S; myShop: S; admin: S; more: S };
     level: S; signOut: S; new: S; yourRating: S; episodeN: (n: number) => S; minutesLeft: F1;
   };
   ranks: Record<RankTier, S>;
@@ -116,6 +116,7 @@ export const en: Dict = {
     loading: 'Loading',
     start: 'PRESS START',
     startHint: 'Click or press Enter',
+    startHintTouch: 'Tap anywhere to start',
   },
   film: {
     label: 'Mangawy film',
@@ -213,7 +214,7 @@ export const en: Dict = {
     demo: { reader: 'Reader', shop: 'Verified shop', pending: 'Shop in review', admin: 'Admin' },
   },
   app: {
-    nav: { home: 'Home', manga: 'Manga', anime: 'Anime', discover: 'Discover', community: 'Arena', shops: 'Shops', history: 'History', profile: 'Profile', myShop: 'My shop', admin: 'Admin' },
+    nav: { home: 'Home', manga: 'Manga', anime: 'Anime', discover: 'Discover', community: 'Arena', shops: 'Shops', history: 'History', profile: 'Profile', myShop: 'My shop', admin: 'Admin', more: 'More' },
     level: 'Level',
     signOut: 'Sign out',
     new: 'NEW',

@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Compass, Film, History, Home, LogOut, ShieldCheck, ShoppingBag, Store, Trophy, Tv, UserRound } from 'lucide-react';
-import { useEffect } from 'react';
+import { BookOpen, Compass, Film, History, Home, LogOut, Menu, ShieldCheck, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
 import { MawyChat } from './MawyChat';
@@ -57,10 +57,24 @@ export function AppShell() {
   const nav = useNav();
   const location = useLocation();
   const immersive = /\/(watch|read)\//.test(location.pathname);
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    setMore(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!more) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMore(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [more]);
+
+  // Phone tab bar: the main five, and "More" for the rest.
+  const TABS = ['/app', '/app/series', '/app/movies', '/app/discover', '/app/manga'];
+  const moreItems = nav.filter((n) => !TABS.includes(n.to));
+  const inMore = moreItems.some((n) => location.pathname.startsWith(n.to));
 
   if (immersive) return <Outlet />;
 
@@ -106,7 +120,7 @@ export function AppShell() {
 
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-void/80 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Logo to="/app" />
+        <Logo to="/app" compactOnPhone={account?.role === 'merchant'} />
         <div className="flex items-center gap-2">
           {account?.role === 'merchant' && (
             <NavLink to="/merchant" className="grid h-10 w-10 place-items-center rounded-xl border border-orange/30 text-plasma" aria-label={t.app.nav.myShop}>
@@ -120,18 +134,74 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
+      <main className="mx-auto max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-6 lg:pb-12 lg:pt-10">
         <Outlet />
       </main>
 
+      {/* Phone "More" sheet: everything the tab bar has no room for */}
+      {more && (
+        <div className="fixed inset-0 z-[45] lg:hidden" role="dialog" aria-modal="true" aria-label={t.app.nav.more}>
+          <button type="button" className="absolute inset-0 bg-black/60 backdrop-blur-sm" aria-label={t.app.nav.more} onClick={() => setMore(false)} />
+          <div className="absolute inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-deep/95 p-3 shadow-2xl backdrop-blur-xl">
+            <div className="grid grid-cols-2 gap-2">
+              {moreItems.map(({ to, icon: Icon, label }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  className={({ isActive }) => `flex items-center gap-2.5 rounded-xl border px-3 py-3 text-sm font-bold transition ${isActive ? 'border-orange/40 bg-orange/10 text-ink' : 'border-edge text-ink-muted hover:text-ink'}`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  <span className="truncate">{label}</span>
+                </NavLink>
+              ))}
+              {account?.role === 'merchant' && (
+                <NavLink to="/merchant" className="flex items-center gap-2.5 rounded-xl border border-orange/30 px-3 py-3 text-sm font-bold text-plasma">
+                  <Store className="h-[18px] w-[18px] shrink-0" />
+                  <span className="truncate">{t.app.nav.myShop}</span>
+                </NavLink>
+              )}
+              {account?.role === 'admin' && (
+                <NavLink to="/admin" className="flex items-center gap-2.5 rounded-xl border border-cyan/30 px-3 py-3 text-sm font-bold text-cyan">
+                  <ShieldCheck className="h-[18px] w-[18px] shrink-0" />
+                  <span className="truncate">{t.app.nav.admin}</span>
+                </NavLink>
+              )}
+            </div>
+            <div className="mt-3">
+              <XpWidget />
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <LangToggle className="flex-1 justify-center" />
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-edge text-sm font-bold text-ink-muted hover:border-magenta/50 hover:text-magenta"
+              >
+                <LogOut className="h-4 w-4 rtl:-scale-x-100" />
+                {t.app.signOut}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Phone tab bar */}
-      <nav className="fixed inset-x-3 bottom-3 z-30 flex justify-between rounded-2xl border border-white/[0.08] bg-deep/90 px-2 py-1.5 backdrop-blur-xl lg:hidden">
-        {nav.filter((n) => ['/app', '/app/series', '/app/movies', '/app/discover', '/app/manga'].includes(n.to)).map(({ to, end, icon: Icon, label }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold ${isActive ? 'text-orange' : 'text-ink-dim'}`}>
+      <nav className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] flex justify-between rounded-2xl border border-white/[0.08] bg-deep/90 px-1 py-1.5 backdrop-blur-xl lg:hidden">
+        {nav.filter((n) => TABS.includes(n.to)).map(({ to, end, icon: Icon, label }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold min-[380px]:text-[11px] ${isActive && !more ? 'text-orange' : 'text-ink-dim'}`}>
             <Icon className="h-5 w-5" />
-            {label}
+            <span className="max-w-full truncate">{label}</span>
           </NavLink>
         ))}
+        <button
+          type="button"
+          onClick={() => setMore((m) => !m)}
+          aria-expanded={more}
+          className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold min-[380px]:text-[11px] ${more || inMore ? 'text-orange' : 'text-ink-dim'}`}
+        >
+          {more ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <span className="max-w-full truncate">{t.app.nav.more}</span>
+        </button>
       </nav>
 
       <MawyChat />

@@ -7,10 +7,10 @@ export function LangToggle({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-      className={`inline-flex items-center gap-1.5 rounded-xl border border-edge bg-white/[0.03] px-3 py-2 text-sm font-bold text-ink-muted transition hover:border-cyan/50 hover:text-ink ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-edge bg-white/[0.03] px-2.5 py-2 text-sm font-bold sm:px-3 text-ink-muted transition hover:border-cyan/50 hover:text-ink ${className}`}
       aria-label={t.common.switchLanguage}
     >
-      <Languages className="h-4 w-4" />
+      <Languages className="hidden h-4 w-4 sm:block" />
       {lang === 'ar' ? 'EN' : 'عربي'}
     </button>
   );

@@ -192,7 +192,7 @@ export function StreamTitle() {
   return (
       <div>
         {anime.bannerUrl && <img src={anime.bannerUrl} alt="" className="-mt-2 mb-6 h-40 w-full rounded-2xl object-cover opacity-70 sm:h-56" />}
-        <div className="grid gap-6 md:grid-cols-[220px_1fr]">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[220px_1fr]">
           <div className="mx-auto w-44 md:w-full"><Poster card={anime} /></div>
           <div>
             <p className="hud-label">{[tt.kinds[anime.kind] ?? anime.format, anime.seasonYear, ...anime.genres.map((g) => g.name)].filter(Boolean).join(' · ')}</p>
@@ -225,7 +225,7 @@ export function StreamTitle() {
         {cast.length > 0 && (
             <section className="mt-10" data-testid="cast">
               <h2 className="text-xl font-extrabold">{tt.cast}</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {cast.map((c) => {
                   const va = c.voiceActors[0];
                   return (

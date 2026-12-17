@@ -60,7 +60,7 @@ export function MangaDetail() {
 
   return (
     <div>
-      <section className="grid gap-8 md:grid-cols-[260px_1fr]">
+      <section className="grid grid-cols-1 gap-8 md:grid-cols-[260px_1fr]">
         <Cover title={manga.title} accent={manga.accent} image={manga.cover} figure={manga.figure} focus={manga.coverAlignment} className="mx-auto aspect-[3/4] w-56 rounded-3xl border border-white/10 text-2xl shadow-neon md:w-full" />
         <div>
           <p className="hud-label">{manga.genres.map((g) => t.genres[g]).join(' · ')}</p>

@@ -205,13 +205,13 @@ export function HeroFilm() {
       </div>
 
       {/* Hero copy */}
-      <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-5 pb-28 pt-24 sm:px-10 [perspective:1400px]">
+      <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-5 pb-16 pt-20 sm:px-10 sm:pb-28 sm:pt-24 [perspective:1400px]">
         <div data-copy className="max-w-2xl" style={{ transform: 'rotateY(calc(var(--px,0) * 3deg)) rotateX(calc(var(--py,0) * -2deg))' }}>
           <span data-fade className="inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/[0.07] px-3.5 py-1.5 font-hud text-[11px] uppercase tracking-[0.24em] text-cyan">
             <Swords className="h-3.5 w-3.5" />
             {t.film.badge}
           </span>
-          <h1 className="mt-6 font-display font-black leading-[1.02] [perspective:1000px]" style={{ fontSize: 'clamp(2.4rem, 6.6vw, 5.2rem)' }}>
+          <h1 className="mt-4 font-display font-black leading-[1.02] sm:mt-6 [perspective:1000px]" style={{ fontSize: 'clamp(2.2rem, 6.6vw, 5.2rem)' }}>
             <span className="line-mask">
               <span data-line className="block origin-bottom">
                 {t.film.line1}
@@ -223,20 +223,20 @@ export function HeroFilm() {
               </span>
             </span>
           </h1>
-          <p data-fade className="mt-6 max-w-xl text-lg leading-relaxed text-ink-muted">
+          <p data-fade className="mt-4 max-w-xl text-base leading-relaxed text-ink-muted sm:mt-6 sm:text-lg">
             {t.film.copy}
           </p>
-          <div data-fade className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link to="/signup" className="btn-primary px-7 py-4 text-base">
+          <div data-fade className="mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row">
+            <Link to="/signup" className="btn-primary px-6 py-3.5 text-sm sm:px-7 sm:py-4 sm:text-base">
               {t.film.ctaPrimary}
               <Arrow className="h-4 w-4" />
             </Link>
-            <button type="button" onClick={() => scrollToY(window.scrollY + distance * 0.3)} className="btn-ghost px-7 py-4 text-base">
+            <button type="button" onClick={() => scrollToY(window.scrollY + distance * 0.3)} className="btn-ghost px-6 py-3.5 text-sm sm:px-7 sm:py-4 sm:text-base">
               <Play className="h-4 w-4 fill-current" />
               {t.film.ctaSecondary}
             </button>
           </div>
-          <ul data-fade className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+          <ul data-fade className="mt-6 flex flex-wrap gap-x-5 gap-y-2 sm:mt-8 sm:gap-x-6">
             {t.film.trust.map((item) => (
               <li key={item} className="flex items-center gap-2 font-hud text-xs uppercase tracking-[0.16em] text-ink-muted">
                 <span className="h-1 w-1 rounded-full bg-mint" />
@@ -249,7 +249,7 @@ export function HeroFilm() {
 
       {/* Chapter card: changes as the film plays */}
       <div className="pointer-events-none absolute inset-x-0 bottom-[9vh] z-10 flex justify-end px-4 sm:px-10">
-        <div data-card className="panel pointer-events-auto w-full max-w-sm p-5 sm:p-6" style={reduced ? { opacity: 1 } : undefined}>
+        <div data-card className="panel pointer-events-auto w-full max-w-sm p-4 sm:p-6" style={reduced ? { opacity: 1 } : undefined}>
           <div key={chapterIndex}>
             <div data-card-line className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-orange/15 text-orange">

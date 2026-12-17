@@ -105,7 +105,7 @@ export function Profile() {
         ))}
       </section>
 
-      <section className="mt-8 grid gap-6 lg:grid-cols-2">
+      <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form onSubmit={submit} className="panel space-y-4 p-6">
           <h2 className="font-display text-xl font-black">{t.profile.edit}</h2>
           {error && <Alert>{error}</Alert>}
@@ -131,7 +131,7 @@ export function Profile() {
       <section className="mt-10">
         <SectionTitle title={t.profile.watchlist} />
         {watchlist.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{watchlist.map((a) => <AnimeCard key={a.id} anime={a} />)}</div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{watchlist.map((a) => <AnimeCard key={a.id} anime={a} />)}</div>
         ) : (
           <p className="text-ink-muted">{t.profile.noWatchlist} <Link to="/app/series" className="font-bold text-plasma">{t.home.watch}</Link></p>
         )}
@@ -140,7 +140,7 @@ export function Profile() {
       {ratings.length > 0 && (
         <section className="mt-10">
           <SectionTitle title={t.profile.ratings} />
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {ratings.map(([id, stars]) => {
               const title = ANIME.find((a) => a.id === id)?.title ?? MANGA.find((m) => m.id === id)?.title ?? id;
               return (

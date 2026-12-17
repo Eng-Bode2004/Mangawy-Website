@@ -55,26 +55,26 @@ export function SiteHeader() {
   const { account } = useSession();
   return (
     <header className="fixed inset-x-0 top-0 z-40">
-      <div className="mx-auto mt-3 flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-void/50 px-4 py-2.5 backdrop-blur-xl sm:mx-6 sm:px-5 xl:mx-auto">
-        <Logo />
+      <div className="mx-3 mt-3 flex max-w-7xl items-center justify-between gap-2 rounded-2xl border border-white/[0.06] bg-void/50 px-3 py-2 backdrop-blur-xl sm:mx-6 sm:gap-3 sm:px-5 sm:py-2.5 xl:mx-auto">
+        <Logo compactOnPhone />
         <nav className="hidden items-center gap-6 text-sm font-semibold text-ink-muted md:flex">
           <a href="#classes" className="hover:text-ink">{t.nav.classes}</a>
           <a href="#quests" className="hover:text-ink">{t.nav.features}</a>
           <a href="#merchants" className="hover:text-ink">{t.nav.merchants}</a>
           <a href="#app" className="hover:text-ink">{t.nav.app}</a>
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <LangToggle />
           {account ? (
-            <Link to={homeFor(account)} className="btn-primary px-4 py-2 text-xs">
+            <Link to={homeFor(account)} className="btn-primary whitespace-nowrap px-3 py-2 text-xs sm:px-4">
               {t.nav.continue}
             </Link>
           ) : (
             <>
-              <Link to="/login" className="hidden px-3 py-2 text-sm font-bold text-ink-muted hover:text-ink sm:block">
+              <Link to="/login" className="whitespace-nowrap px-1.5 py-2 text-xs font-bold text-ink-muted hover:text-ink sm:px-3 sm:text-sm">
                 {t.nav.login}
               </Link>
-              <Link to="/signup" className="btn-primary px-4 py-2 text-xs">
+              <Link to="/signup" className="btn-primary whitespace-nowrap px-3 py-2 text-xs sm:px-4">
                 {t.nav.signup}
               </Link>
             </>
@@ -113,7 +113,7 @@ export function ClassSelect() {
         <p data-reveal className="hud-label text-center">{t.classes.kicker}</p>
         <h2 data-reveal className="mt-3 text-center font-display text-4xl font-black sm:text-5xl">{t.classes.title}</h2>
         <p data-reveal className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">{t.classes.copy}</p>
-        <div className="mt-14 grid gap-6 md:grid-cols-2">
+        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
           {classes.map(({ key, to, icon: Icon, art, accent, glow, bar, c }) => (
             <Link key={key} to={to} data-reveal className={`group panel brackets cut relative overflow-hidden p-7 transition duration-500 hover:-translate-y-1 ${glow}`}>
               <div className={`absolute inset-0 bg-gradient-to-br ${accent} to-transparent opacity-60 transition group-hover:opacity-100`} />
@@ -151,7 +151,7 @@ export function Quests() {
       <div className="mx-auto max-w-6xl">
         <p data-reveal className="hud-label">{t.quests.kicker}</p>
         <h2 data-reveal className="mt-3 max-w-2xl font-display text-4xl font-black sm:text-5xl">{t.quests.title}</h2>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {t.quests.items.map((q, i) => {
             const Icon = icons[i];
             return (
@@ -182,7 +182,7 @@ export function MerchantFlow() {
     <section ref={ref} id="merchants" className="relative overflow-hidden px-5 py-24 sm:px-10">
       <div className="absolute -top-40 start-1/2 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-orange/10 blur-[120px]" />
       <div className="relative mx-auto max-w-6xl">
-        <div className="grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
+        <div className="grid grid-cols-1 items-end gap-6 md:grid-cols-[1.4fr_1fr]">
           <div>
             <p data-reveal className="hud-label">{t.merchantFlow.kicker}</p>
             <h2 data-reveal className="mt-3 font-display text-4xl font-black sm:text-5xl">{t.merchantFlow.title}</h2>
@@ -195,7 +195,7 @@ export function MerchantFlow() {
             </Link>
           </div>
         </div>
-        <ol className="mt-14 grid gap-4 md:grid-cols-4">
+        <ol className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-4">
           {t.merchantFlow.steps.map((s, i) => {
             const Icon = icons[i];
             return (
@@ -224,7 +224,7 @@ export function AppCta() {
   const ref = useReveal<HTMLElement>();
   return (
     <section ref={ref} id="app" className="px-5 py-24 sm:px-10">
-      <div className="panel-glow cut relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden p-8 sm:p-12 md:grid-cols-2">
+      <div className="panel-glow cut relative mx-auto grid grid-cols-1 max-w-6xl items-center gap-10 overflow-hidden p-8 sm:p-12 md:grid-cols-2">
         <div className="absolute inset-0 bg-[url('/art/home_sky.jpg')] bg-cover bg-center opacity-[0.12]" />
         <div className="relative">
           <p data-reveal className="hud-label">{t.appCta.kicker}</p>

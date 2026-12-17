@@ -50,7 +50,7 @@ export function ShopsPage() {
   return (
     <div>
       <section className="panel-glow cut relative overflow-hidden p-6 sm:p-8">
-        <img src="/art/item_chest.png" alt="" className="pointer-events-none absolute -bottom-6 end-0 h-48 opacity-60 sm:h-60" />
+        <img src="/art/item_chest.png" alt="" className="pointer-events-none absolute -bottom-6 end-0 h-32 opacity-25 sm:h-60 sm:opacity-60" />
         <div className="relative max-w-xl">
           <p className="hud-label">{t.shop.kicker}</p>
           <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{t.shop.title}</h1>
@@ -65,7 +65,7 @@ export function ShopsPage() {
       <section className="mt-8">
         <SectionTitle kicker={t.shop.verifiedKicker} title={t.shop.shops} />
         {loading ? <PageLoader /> : shops?.length ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
         ) : (
           <Empty icon={<Store />} title={t.shop.noShops} />
         )}
@@ -111,7 +111,7 @@ export function ShopPage() {
           <ContactButtons phone={shop.phone} instagram={shop.instagram} />
         </div>
       </section>
-      <section className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         <p className="text-lg leading-relaxed">{shop.description}</p>
         <div className="panel space-y-2 p-5 text-sm">
           <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-plasma" /> {shop.address}, {shop.city}</p>
@@ -152,7 +152,7 @@ export function ItemPage() {
   const manga = item.mangaId ? mangaById(item.mangaId) : undefined;
   const saved = list.includes(item.id);
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <div>
         <div className="panel aspect-square overflow-hidden bg-gradient-to-br from-nebula to-deep">
           <img src={item.images[image]} alt={item.name} className="h-full w-full object-contain p-8" />

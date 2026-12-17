@@ -58,7 +58,7 @@ function Arena() {
   const board = leaderboard(weekly, { name: account?.name.toUpperCase() ?? 'YOU', color: '#FF7A1A', weeklyXp: weekXp, totalXp: xp, avatar: account?.photo });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-6">
         {/* Level */}
         <section className="panel-glow p-6">
@@ -109,7 +109,7 @@ function Arena() {
           <p className="hud-label">{t.arena.event}</p>
           <h2 className="mt-1 font-display text-xl font-black">{t.arena.seasons[event.season]} {event.badge}</h2>
           <p className="text-sm text-ink-muted">{date(event.start.getTime())} – {date(event.end.getTime() - 1)}</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {EVENT_TASKS.map((task) => {
               const v = eventProgress(event, task, progress);
               return (
@@ -197,7 +197,7 @@ function Trivia() {
         <div className="mt-5">
           <p className="font-hud text-xs text-ink-dim">{t.arena.questionOf(num(index + 1), num(questions.length))}</p>
           <p className="mt-1 text-lg font-extrabold">{prompt(q)}</p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {q.options.map((o, i) => {
               const state = picked === null ? '' : i === q.answer ? 'border-mint bg-mint/15 text-mint' : i === picked ? 'border-magenta bg-magenta/15 text-magenta' : 'opacity-50';
               return (
@@ -240,7 +240,7 @@ function Chats() {
   };
 
   return (
-    <div className="grid gap-4 md:grid-cols-[280px_1fr]">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]">
       <ul className="space-y-2">
         {rooms.map((r) => (
           <li key={r.id}>

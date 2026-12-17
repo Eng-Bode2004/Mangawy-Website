@@ -125,14 +125,14 @@ export function ShopForm({ initial, submitLabel, onSubmit, editing = false }: { 
         </div>
         {err('categories') && <p className="mt-1.5 text-sm font-semibold text-magenta">{err('categories')}</p>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr]">
         <ImagePick label={t.merchant.fields.logo} value={v.logo} onChange={(x) => set('logo', x)} />
         <ImagePick label={t.merchant.fields.banner} value={v.banner} onChange={(x) => set('banner', x)} wide />
       </div>
     </div>,
     <div key="1" className="space-y-5">
       <Field label={t.merchant.fields.description} error={err('description')} hint={t.merchant.hints.description}><TextArea value={v.description} onChange={(e) => set('description', e.target.value)} invalid={!!err('description')} maxLength={600} /></Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t.merchant.fields.city} error={err('city')}><TextInput value={v.city} onChange={(e) => set('city', e.target.value)} invalid={!!err('city')} /></Field>
         <Field label={t.merchant.fields.phone} error={err('phone')}><TextInput value={v.phone} onChange={(e) => set('phone', e.target.value)} invalid={!!err('phone')} dir="ltr" inputMode="tel" placeholder="+20 1xx xxx xxxx" /></Field>
       </div>

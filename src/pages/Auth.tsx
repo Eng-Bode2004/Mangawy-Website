@@ -18,7 +18,7 @@ const SHOW_DEMO_ACCOUNTS = true;
 
 function AuthLayout({ art, children }: { art: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid grid-cols-1 min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden overflow-hidden lg:block">
         <img src={art} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-void via-void/30 to-transparent" />

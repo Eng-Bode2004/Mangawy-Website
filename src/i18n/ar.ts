@@ -10,6 +10,7 @@ export const ar: Dict = {
     loading: 'جاري التحميل',
     start: 'اضغط ابدأ',
     startHint: 'دوس أو اضغط Enter',
+    startHintTouch: 'دوس في أي حتة عشان تبدأ',
   },
   film: {
     label: 'فيلم مانجاوي',
@@ -107,7 +108,7 @@ export const ar: Dict = {
     demo: { reader: 'قارئ', shop: 'محل موثّق', pending: 'محل تحت المراجعة', admin: 'أدمن' },
   },
   app: {
-    nav: { home: 'الرئيسية', manga: 'مانجا', anime: 'أنمي', discover: 'اكتشف', community: 'الساحة', shops: 'المحلات', history: 'السجل', profile: 'البروفايل', myShop: 'محلي', admin: 'الأدمن' },
+    nav: { home: 'الرئيسية', manga: 'مانجا', anime: 'أنمي', discover: 'اكتشف', community: 'الساحة', shops: 'المحلات', history: 'السجل', profile: 'البروفايل', myShop: 'محلي', admin: 'الأدمن', more: 'المزيد' },
     level: 'مستوى',
     signOut: 'خروج',
     new: 'جديد',

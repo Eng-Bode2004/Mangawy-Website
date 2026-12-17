@@ -24,7 +24,7 @@ export function ItemCard({ item, shop }: { item: ShopItem; shop?: Shop }) {
 export function ShopCard({ shop }: { shop: Shop }) {
   const { t } = useI18n();
   return (
-    <Link to={`/app/shops/${shop.id}`} className="group panel flex items-center gap-4 p-4 transition hover:border-orange/40">
+    <Link to={`/app/shops/${shop.id}`} className="group panel flex min-w-0 items-center gap-4 p-4 transition hover:border-orange/40">
       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-edge bg-deep">
         {shop.logo ? <img src={shop.logo} alt="" className="h-full w-full object-contain p-1.5" /> : <span className="grid h-full place-items-center text-2xl">🏪</span>}
       </div>
