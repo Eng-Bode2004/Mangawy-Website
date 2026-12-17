@@ -33,6 +33,10 @@ export interface Dict {
     signupButton: S; signupMerchantButton: S;
     errName: S; errEmail: S; errPassword: S; errTaken: S; errCredentials: S;
     demoTitle: S; demoNote: S; demo: { reader: S; shop: S; pending: S; admin: S };
+    forgot: {
+      link: S; kicker: S; title: S; copy: S; send: S; codeTitle: S; codeCopy: (email: string) => S; code: S; verify: S; resend: S;
+      newTitle: S; newCopy: S; newPassword: S; confirm: S; save: S; mismatch: S; badCode: S; linkExpired: S; done: S; back: S; changeEmail: S;
+    };
   };
   app: {
     nav: { home: S; manga: S; anime: S; discover: S; community: S; shops: S; history: S; profile: S; myShop: S; admin: S; more: S };
@@ -209,6 +213,29 @@ export const en: Dict = {
     errPassword: 'Use 8 characters or more.',
     errTaken: 'This email already has an account. Log in instead.',
     errCredentials: 'Email or password is wrong.',
+    forgot: {
+      link: 'Forgot password?',
+      kicker: 'Reset password',
+      title: 'Forgot your password?',
+      copy: 'Enter the email of your Mangawy account. We will send you a code to set a new password.',
+      send: 'Send code',
+      codeTitle: 'Check your email',
+      codeCopy: (email) => `If ${email} has a Mangawy account, we sent it a code. Enter it below.`,
+      code: 'Code',
+      verify: 'Continue',
+      resend: 'Send a new code',
+      newTitle: 'Choose a new password',
+      newCopy: 'You will be signed out on your other devices.',
+      newPassword: 'New password',
+      confirm: 'Type it again',
+      save: 'Save password',
+      mismatch: 'The two passwords are not the same.',
+      badCode: 'That code is wrong or has expired.',
+      linkExpired: 'This reset link has expired or was already used. Enter your email to get a new code.',
+      done: 'Password changed. Log in with your new password.',
+      back: 'Back to log in',
+      changeEmail: 'Use another email',
+    },
     demoTitle: 'Test accounts',
     demoNote: 'Until the backend is ready, data lives only in this browser.',
     demo: { reader: 'Reader', shop: 'Verified shop', pending: 'Shop in review', admin: 'Admin' },

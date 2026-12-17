@@ -151,6 +151,19 @@ class LiveAccount {
     this.emit();
   }
 
+  /** Forgot password: emailed code → short-lived reset token → new password (signs out every device). */
+  async sendResetCode(email: string) {
+    await this.request('POST', '/auth/code/send', { email, purpose: 'PASSWORD_RESET' }, { auth: false });
+  }
+
+  async verifyResetCode(email: string, code: string) {
+    return (await this.request<{ token: string }>('POST', '/auth/code/verify', { email, code, purpose: 'PASSWORD_RESET' }, { auth: false })).token;
+  }
+
+  async resetPassword(token: string, password: string) {
+    await this.request('POST', '/auth/password/reset', { token, password }, { auth: false });
+  }
+
   async signOut() {
     try {
       await this.request('POST', '/auth/logout', {});

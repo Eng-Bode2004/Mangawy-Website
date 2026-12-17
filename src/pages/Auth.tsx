@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, Store, UserRound } from 'lucide-react';
 import { api, ApiError, type Session } from '@/api';
-import { LiveError } from '@/api/live';
+import { live, LiveError } from '@/api/live';
 import { finishTwoFactor, signInEverywhere, signUpEverywhere } from '@/lib/accountAuth';
 import { useStreamText } from '@/i18n/stream';
 import { SEED_ACCOUNTS } from '@/api/seed';
@@ -111,6 +111,7 @@ export function LoginPage() {
       <h1 className="mt-2 font-display text-3xl font-black sm:text-4xl">{t.auth.loginTitle}</h1>
       <p className="mt-2 text-ink-muted">{t.auth.loginCopy}</p>
       <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
+        {params.get('reset') === 'done' && !error && <Alert kind="info">{t.auth.forgot.done}</Alert>}
         {error && <Alert>{error}</Alert>}
         {challenge ? (
           <Field label={s2.account.code}>
@@ -124,6 +125,9 @@ export function LoginPage() {
             <Field label={t.auth.password}>
               <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
             </Field>
+            <div className="-mt-2 text-end">
+              <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="text-sm font-bold text-cyan hover:underline">{t.auth.forgot.link}</Link>
+            </div>
           </>
         )}
         <button type="submit" disabled={busy || !email || !password || (!!challenge && code.trim().length < 6)} className="btn-primary w-full py-4 text-base">
@@ -244,6 +248,138 @@ export function SignupPage() {
       <p className="mt-6 text-center text-ink-muted">
         {t.auth.haveAccount} <Link to="/login" className="font-bold text-plasma hover:underline">{t.auth.loginLink}</Link>
       </p>
+    </AuthLayout>
+  );
+}
+
+/**
+ * Forgot password: email → emailed code → new password, then back to log in.
+ * The reset email's link (/reset-password?token=…) opens straight at the new password.
+ */
+export function ForgotPasswordPage() {
+  const { t, dir } = useI18n();
+  const f = t.auth.forgot;
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const linkToken = params.get('token');
+  const [stage, setStage] = useState<'email' | 'code' | 'password'>(linkToken ? 'password' : 'email');
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [code, setCode] = useState('');
+  const [token, setToken] = useState(linkToken ?? '');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [sentAgain, setSentAgain] = useState(false);
+  const errorText = useErrorText();
+  const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
+  const Back = dir === 'rtl' ? ArrowRight : ArrowLeft;
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await fn();
+    } catch (err) {
+      setError(
+        err instanceof LiveError
+          ? err.code === 'INVALID_TOKEN' && err.field === 'code' && !/many/i.test(err.message) ? f.badCode : errorText(err).text
+          : err instanceof Error && err.message === f.linkExpired ? f.linkExpired : errorText(err).text,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (stage === 'email') {
+      return run(async () => {
+        await live.sendResetCode(email.trim());
+        setSentAgain(false);
+        setStage('code');
+      });
+    }
+    if (stage === 'code') {
+      return run(async () => {
+        setToken(await live.verifyResetCode(email.trim(), code.trim()));
+        setStage('password');
+      });
+    }
+    if (password !== confirm) return setError(f.mismatch);
+    return run(async () => {
+      try {
+        await live.resetPassword(token, password);
+      } catch (err) {
+        // An expired or used link: start over with the email.
+        if (err instanceof LiveError && (err.code === 'INVALID_TOKEN' || err.status === 401)) {
+          setStage('email');
+          setToken('');
+          setPassword('');
+          setConfirm('');
+          throw new Error(f.linkExpired);
+        }
+        throw err;
+      }
+      navigate(`/login?reset=done`, { replace: true });
+    });
+  };
+
+  const title = stage === 'email' ? f.title : stage === 'code' ? f.codeTitle : f.newTitle;
+  const copy = stage === 'email' ? f.copy : stage === 'code' ? f.codeCopy(email.trim()) : f.newCopy;
+  const button = stage === 'email' ? f.send : stage === 'code' ? f.verify : f.save;
+  const ready = stage === 'email' ? /.+@.+\..+/.test(email) : stage === 'code' ? code.trim().length >= 4 : password.length >= 8 && confirm.length >= 8;
+
+  return (
+    <AuthLayout art="/art/auth_login.gif">
+      <Link to="/login" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-ink-muted hover:text-ink">
+        <Back className="h-4 w-4" /> {f.back}
+      </Link>
+      <p className="hud-label">{f.kicker}</p>
+      <h1 className="mt-2 font-display text-3xl font-black sm:text-4xl">{title}</h1>
+      <p className="mt-2 text-ink-muted">{copy}</p>
+      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
+        {error && <Alert>{error}</Alert>}
+        {sentAgain && !error && <Alert kind="info">{f.codeCopy(email.trim())}</Alert>}
+        {stage === 'email' && (
+          <Field label={t.auth.email}>
+            <TextInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required dir="ltr" placeholder="you@example.com" autoFocus />
+          </Field>
+        )}
+        {stage === 'code' && (
+          <Field label={f.code}>
+            <TextInput inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoComplete="one-time-code" required dir="ltr" maxLength={8} autoFocus className="text-center font-mono text-xl tracking-[0.5em]" />
+          </Field>
+        )}
+        {stage === 'password' && (
+          <>
+            <Field label={f.newPassword} hint={t.auth.passwordHint}>
+              <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" />
+            </Field>
+            <Field label={f.confirm} error={confirm && password !== confirm ? f.mismatch : undefined}>
+              <PasswordInput value={confirm} onChange={setConfirm} autoComplete="new-password" invalid={!!confirm && password !== confirm} />
+            </Field>
+          </>
+        )}
+        <button type="submit" disabled={busy || !ready} className="btn-primary w-full py-4 text-base">
+          {busy ? <Spinner className="text-void" /> : <>{button} <Arrow className="h-4 w-4" /></>}
+        </button>
+      </form>
+      {stage === 'code' && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+          <button
+            type="button"
+            disabled={busy}
+            className="font-bold text-plasma hover:underline disabled:opacity-50"
+            onClick={() => run(async () => { await live.sendResetCode(email.trim()); setCode(''); setSentAgain(true); })}
+          >
+            {f.resend}
+          </button>
+          <button type="button" className="font-bold text-ink-muted hover:text-ink" onClick={() => { setStage('email'); setCode(''); setError(undefined); setSentAgain(false); }}>
+            {f.changeEmail}
+          </button>
+        </div>
+      )}
     </AuthLayout>
   );
 }

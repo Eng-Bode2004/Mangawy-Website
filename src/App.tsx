@@ -6,7 +6,7 @@ import { ProgressProvider } from '@/lib/progress';
 import { PageLoader } from '@/components/ui/Feedback';
 import { AppShell } from '@/components/app/AppShell';
 import Landing from '@/pages/Landing';
-import { LoginPage, SignupPage } from '@/pages/Auth';
+import { ForgotPasswordPage, LoginPage, SignupPage } from '@/pages/Auth';
 
 const Home = lazy(() => import('@/pages/app/Home'));
 const Manga = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaList })));
@@ -59,6 +59,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+          <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+          <Route path="/reset-password" element={<ForgotPasswordPage />} />
           <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
           <Route
             path="/app"
