@@ -21,7 +21,13 @@ export class LiveError extends Error {
 
 export interface LiveMe {
   user: { id: string; username: string; email: string | null; accountStatus: string };
-  profile?: { displayName?: string | null };
+  profile?: {
+    displayName?: string | null;
+    countryCode?: string | null;
+    favoriteLanguage?: string | null;
+    dateOfBirth?: string | null;
+    gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED' | null;
+  } | null;
   roles: string[];
 }
 
@@ -149,6 +155,34 @@ class LiveAccount {
     // Signed in right away: load the account so every page sees it.
     this.me ??= await this.request<LiveMe>('GET', '/me');
     this.emit();
+  }
+
+  /** Sign up or log in with a Google ID token (from Google's button). */
+  async signInWithGoogle(idToken: string, language: string): Promise<{ twoFactor: string } | { isNewUser: boolean }> {
+    const r = await this.request<(Tokens & { isNewUser?: boolean }) | { twoFactorRequired: true; challengeToken: string }>(
+      'POST',
+      '/auth/oauth/google',
+      { idToken, accountType: 'USER', language, deviceName: 'Mangawy website' },
+      { auth: false },
+    );
+    if ('twoFactorRequired' in r) return { twoFactor: r.challengeToken };
+    this.store(r);
+    this.me ??= await this.request<LiveMe>('GET', '/me');
+    this.emit();
+    return { isNewUser: !!r.isNewUser };
+  }
+
+  /** Saves the sign-up profile answers (country, favourite language, birth date, gender). */
+  async updateProfile(patch: { countryCode?: string; favoriteLanguage?: string; dateOfBirth?: string; gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED' }) {
+    const r = await this.request<{ profile?: LiveMe['profile'] } & NonNullable<LiveMe['profile']>>('PATCH', '/me/profile', patch);
+    if (this.me) this.me = { ...this.me, profile: { ...this.me.profile, ...(r.profile ?? r) } };
+    this.emit();
+  }
+
+  /** True when the sign-up profile questions still need answers. */
+  get needsProfile() {
+    const p = this.me?.profile;
+    return !!this.me && !(p?.countryCode && p.favoriteLanguage && p.dateOfBirth && p.gender);
   }
 
   /** Forgot password: emailed code → short-lived reset token → new password (signs out every device). */

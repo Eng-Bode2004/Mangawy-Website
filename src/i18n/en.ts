@@ -37,6 +37,14 @@ export interface Dict {
       link: S; kicker: S; title: S; copy: S; send: S; codeTitle: S; codeCopy: (email: string) => S; code: S; verify: S; resend: S;
       newTitle: S; newCopy: S; newPassword: S; confirm: S; save: S; mismatch: S; badCode: S; linkExpired: S; done: S; back: S; changeEmail: S;
     };
+    home: S;
+    google: { or: S; failed: S };
+    setup: {
+      kicker: S; step: (n: number, total: number) => S; next: S; back: S; finish: S; saveFailed: S;
+      countryTitle: S; countryCopy: S; country: S; searchCountry: S; noResults: S; language: S;
+      birthTitle: S; birthCopy: S; day: S; month: S; year: S; age: (n: number) => S; tooYoung: (n: number) => S;
+      genderTitle: S; genderCopy: S; male: S; female: S; unspecified: S;
+    };
   };
   app: {
     nav: { home: S; manga: S; anime: S; discover: S; community: S; shops: S; history: S; profile: S; myShop: S; admin: S; more: S };
@@ -235,6 +243,34 @@ export const en: Dict = {
       done: 'Password changed. Log in with your new password.',
       back: 'Back to log in',
       changeEmail: 'Use another email',
+    },
+    home: 'Home',
+    google: { or: 'or', failed: 'Google sign-in didn’t work. Try again, or use your email.' },
+    setup: {
+      kicker: 'Your profile',
+      step: (n, total) => `Step ${n} of ${total}`,
+      next: 'Next',
+      back: 'Back',
+      finish: 'Let’s start',
+      saveFailed: 'We couldn’t save your answers. Try again.',
+      countryTitle: 'Where are you from?',
+      countryCopy: 'Pick your country and the language you love to watch and read in.',
+      country: 'Country',
+      searchCountry: 'Search countries',
+      noResults: 'No results',
+      language: 'Favorite language',
+      birthTitle: 'When’s your birthday?',
+      birthCopy: 'So we can recommend anime and manga that suit your age.',
+      day: 'Day',
+      month: 'Month',
+      year: 'Year',
+      age: (n) => `You are ${n}`,
+      tooYoung: (n) => `You must be at least ${n} to use Mangawy.`,
+      genderTitle: 'Which one are you?',
+      genderCopy: 'It helps us personalize your Mangawy experience.',
+      male: 'Male',
+      female: 'Female',
+      unspecified: 'Prefer not to say',
     },
     demoTitle: 'Test accounts',
     demoNote: 'Until the backend is ready, data lives only in this browser.',

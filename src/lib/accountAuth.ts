@@ -4,6 +4,7 @@
 // they are tried when the real server does not know the email and password.
 import { api, type Session } from '@/api';
 import { live, LiveError } from '@/api/live';
+import { welcomeNext } from '@/lib/session';
 
 export type SignInResult = { session: Session } | { twoFactor: string };
 
@@ -72,6 +73,24 @@ export async function finishTwoFactor(challenge: string, code: string, email: st
   return linkLocal(email, password, liveName());
 }
 
+// Google accounts have no password: the website's local profile gets a random one it never asks for.
+const randomSecret = () => `${crypto.randomUUID()}${crypto.randomUUID()}`;
+const liveEmail = () => live.me?.user.email ?? `${live.me?.user.username ?? 'otaku'}@google.mangawy`;
+
+/** Signs up or logs in with Google. `profileNeeded` sends a new otaku to the profile questions. */
+export async function signInWithGoogle(idToken: string, language: string): Promise<{ twoFactor: string } | { session: Session; profileNeeded: boolean }> {
+  const r = await live.signInWithGoogle(idToken, language);
+  if ('twoFactor' in r) return r;
+  const profileNeeded = r.isNewUser || live.needsProfile;
+  if (profileNeeded) welcomeNext.set();
+  return { session: await linkLocal(liveEmail(), randomSecret(), liveName()), profileNeeded };
+}
+
+export async function finishGoogleTwoFactor(challenge: string, code: string): Promise<Session> {
+  await live.signInTwoFactor(challenge, code);
+  return linkLocal(liveEmail(), randomSecret(), liveName());
+}
+
 /** a–z, 0–9, dots and underscores, 3–30 long (the server's username rule). */
 function usernameFrom(name: string, email: string) {
   const clean = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9_.]+/g, '_').replace(/^[_.]+|[_.]+$/g, '').slice(0, 24);
@@ -82,6 +101,7 @@ function usernameFrom(name: string, email: string) {
 /** Creates the real account (picking a free username from the name), then the local profile. */
 export async function signUpEverywhere(name: string, email: string, password: string): Promise<Session> {
   await registerLive(name, email, password);
+  welcomeNext.set(); // profile questions next
   return linkLocal(email, password, name);
 }
 

@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { Role } from '@/api';
-import { useSession, homeFor } from '@/lib/session';
+import { useSession, homeFor, welcomeNext } from '@/lib/session';
 import { ProgressProvider } from '@/lib/progress';
 import { PageLoader } from '@/components/ui/Feedback';
 import { AppShell } from '@/components/app/AppShell';
@@ -27,6 +27,7 @@ const MerchantShell = lazy(() => import('@/pages/merchant/Merchant').then((m) =>
 const MerchantHome = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.MerchantHome })));
 const ItemEditor = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ItemEditor })));
 const ShopSettings = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ShopSettings })));
+const ProfileSetup = lazy(() => import('@/pages/ProfileSetup'));
 const AdminPage = lazy(() => import('@/pages/admin/Admin').then((m) => ({ default: m.AdminPage })));
 
 /** /app/stream/:animeId[/:episodeId] moved to /app/title/… */
@@ -48,7 +49,7 @@ function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
 /** Signed-out only: a signed-in visitor goes to their area. */
 function GuestOnly({ children }: { children: ReactNode }) {
   const { account } = useSession();
-  if (account) return <Navigate to={homeFor(account)} replace />;
+  if (account) return <Navigate to={welcomeNext.pending && account.role === 'user' ? '/welcome' : homeFor(account)} replace />;
   return <>{children}</>;
 }
 
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
           <Route path="/reset-password" element={<ForgotPasswordPage />} />
           <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
+          <Route path="/welcome" element={<ProfileSetup />} />
           <Route
             path="/app"
             element={

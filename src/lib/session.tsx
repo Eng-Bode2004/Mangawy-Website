@@ -50,5 +50,19 @@ export function useSignOut() {
   };
 }
 
+/**
+ * Set just before a new otaku account is signed in, so the sign-up and log-in
+ * pages (signed-out only) send them to the profile questions (/welcome)
+ * instead of the home page. Cleared when /welcome opens.
+ */
+const WELCOME_KEY = 'mangawy_welcome_next';
+export const welcomeNext = {
+  set: () => sessionStorage.setItem(WELCOME_KEY, '1'),
+  clear: () => sessionStorage.removeItem(WELCOME_KEY),
+  get pending() {
+    return sessionStorage.getItem(WELCOME_KEY) === '1';
+  },
+};
+
 /** Where each kind of account lands after signing in. */
 export const homeFor = (a: Account) => (a.role === 'admin' ? '/admin' : a.role === 'merchant' ? '/merchant' : '/app');
