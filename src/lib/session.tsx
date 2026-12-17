@@ -1,0 +1,54 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api, type Account } from '@/api';
+import { live } from '@/api/live';
+
+interface SessionState {
+  /** undefined while loading, null when signed out. */
+  account: Account | null | undefined;
+  refresh: () => Promise<void>;
+  setAccount: (a: Account | null) => void;
+  signOut: () => Promise<void>;
+}
+
+const Ctx = createContext<SessionState | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [account, setAccount] = useState<Account | null | undefined>(undefined);
+
+  const refresh = useCallback(async () => {
+    const s = await api.session();
+    setAccount(s?.account ?? null);
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    return api.subscribe(() => void refresh());
+  }, [refresh]);
+
+  const signOut = useCallback(async () => {
+    await Promise.all([api.signOut(), live.signOut()]);
+    setAccount(null);
+  }, []);
+
+  return <Ctx.Provider value={{ account, refresh, setAccount, signOut }}>{children}</Ctx.Provider>;
+}
+
+export function useSession(): SessionState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useSession outside SessionProvider');
+  return v;
+}
+
+/** Signs out and goes to the landing page (leaving first, so the route guard doesn't send you to the login page). */
+export function useSignOut() {
+  const { signOut } = useSession();
+  const navigate = useNavigate();
+  return async () => {
+    navigate('/', { replace: true });
+    await signOut();
+  };
+}
+
+/** Where each kind of account lands after signing in. */
+export const homeFor = (a: Account) => (a.role === 'admin' ? '/admin' : a.role === 'merchant' ? '/merchant' : '/app');

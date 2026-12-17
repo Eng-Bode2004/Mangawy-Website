@@ -1,0 +1,363 @@
+// Client for the real Mangawy backend (catalogue, streaming, progress).
+// The rest of the website still runs on the local MockApi; streaming needs
+// real accounts, licenses and playback sessions, so it talks to the API.
+// Access token in memory; refresh token in localStorage.
+
+const API = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1').replace(/\/+$/, '');
+const REFRESH_KEY = 'mangawy_live_refresh';
+
+export class LiveError extends Error {
+  constructor(
+      readonly code: string,
+      message: string,
+      readonly status: number,
+      readonly details?: Record<string, unknown>,
+      /** The form field the server blamed (email, username, password…). */
+      readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+
+export interface LiveMe {
+  user: { id: string; username: string; email: string | null; accountStatus: string };
+  profile?: { displayName?: string | null };
+  roles: string[];
+}
+
+interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  me?: LiveMe;
+}
+
+type Listener = () => void;
+
+class LiveAccount {
+  private access: string | null = null;
+  private refreshing: Promise<boolean> | null = null;
+  private listeners = new Set<Listener>();
+  me: LiveMe | null = null;
+  /** undefined until restore() finishes. */
+  ready: boolean | undefined = undefined;
+
+  subscribe(l: Listener) {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  }
+  private emit() {
+    for (const l of this.listeners) l();
+  }
+
+  private store(t: Tokens) {
+    this.access = t.accessToken;
+    localStorage.setItem(REFRESH_KEY, t.refreshToken);
+    if (t.me) this.me = t.me;
+    this.emit();
+  }
+
+  private clear() {
+    this.access = null;
+    this.me = null;
+    localStorage.removeItem(REFRESH_KEY);
+    this.emit();
+  }
+
+  get signedIn() {
+    return !!this.me;
+  }
+
+  async restore() {
+    if (this.ready !== undefined) return;
+    if (localStorage.getItem(REFRESH_KEY) && (await this.refresh())) {
+      try {
+        this.me = await this.request<LiveMe>('GET', '/me');
+      } catch {
+        this.clear();
+      }
+    }
+    this.ready = true;
+    this.emit();
+  }
+
+  /** Single-flight token refresh. */
+  private refresh(): Promise<boolean> {
+    const token = localStorage.getItem(REFRESH_KEY);
+    if (!token) return Promise.resolve(false);
+    this.refreshing ??= (async () => {
+      try {
+        const res = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: token }) });
+        if (!res.ok) {
+          if (res.status === 401) this.clear();
+          return false;
+        }
+        this.store(await res.json());
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.refreshing = null;
+      }
+    })();
+    return this.refreshing;
+  }
+
+  async request<T>(method: string, path: string, body?: unknown, opts: { signal?: AbortSignal; auth?: boolean; keepalive?: boolean } = {}): Promise<T> {
+    const send = () =>
+        fetch(`${API}${path}`, {
+          method,
+          signal: opts.signal,
+          keepalive: opts.keepalive,
+          headers: { 'content-type': 'application/json', ...(opts.auth !== false && this.access ? { authorization: `Bearer ${this.access}` } : {}) },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+    let res: Response;
+    try {
+      res = await send();
+      if (res.status === 401 && opts.auth !== false && (await this.refresh())) res = await send();
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e;
+      throw new LiveError('NETWORK', 'Mangawy servers are not reachable. Check your connection.', 0);
+    }
+    const text = await res.text();
+    const json = text ? (() => { try { return JSON.parse(text); } catch { return null; } })() : null;
+    if (!res.ok) {
+      const err = json?.error;
+      if (!err && res.status >= 502) throw new LiveError('NETWORK', 'Mangawy servers are not responding right now.', res.status);
+      throw new LiveError(err?.code ?? 'ERROR', err?.message ?? `Request failed (${res.status})`, res.status, err?.details, err?.field);
+    }
+    return json as T;
+  }
+
+  async signIn(email: string, password: string): Promise<{ twoFactor: string } | null> {
+    const r = await this.request<Tokens | { twoFactorRequired: true; challengeToken: string }>('POST', '/auth/login', { email, password, deviceName: 'Mangawy website' }, { auth: false });
+    if ('twoFactorRequired' in r) return { twoFactor: r.challengeToken };
+    this.store(r);
+    this.me ??= await this.request<LiveMe>('GET', '/me');
+    this.emit();
+    return null;
+  }
+
+  async signInTwoFactor(challengeToken: string, code: string) {
+    this.store(await this.request<Tokens>('POST', '/auth/login/2fa', { challengeToken, code, deviceName: 'Mangawy website' }, { auth: false }));
+    this.me = await this.request<LiveMe>('GET', '/me');
+    this.emit();
+  }
+
+  async register(username: string, email: string, password: string) {
+    this.store(await this.request<Tokens>('POST', '/auth/register', { username, email, password, deviceName: 'Mangawy website' }, { auth: false }));
+    // Signed in right away: load the account so every page sees it.
+    this.me ??= await this.request<LiveMe>('GET', '/me');
+    this.emit();
+  }
+
+  async signOut() {
+    try {
+      await this.request('POST', '/auth/logout', {});
+    } catch {
+      // Signing out locally is enough if the server is unreachable.
+    }
+    this.clear();
+  }
+}
+
+export const live = new LiveAccount();
+
+// ── Types returned by the API ────────────────────────────────────────────
+
+export interface AnimeCard {
+  id: string;
+  title: string;
+  originalTitle: string | null;
+  format: string;
+  status: string;
+  season: string | null;
+  seasonYear: number | null;
+  episodeCount: number | null;
+  averageScore: number | null;
+  coverUrl: string | null;
+  genres: { name: string; slug: string }[];
+  /** movie | series (TV, OVA, ONA, specials) | other (music videos). */
+  kind: TitleKind;
+  /** Episodes (or the film) that can be watched now. */
+  playableEpisodes: number;
+}
+
+export type TitleKind = 'movie' | 'series' | 'music';
+
+export interface AnimeDetails extends AnimeCard {
+  synopsis: string | null;
+  bannerUrl: string | null;
+  studios?: string[];
+  themes?: string[];
+  nextEpisode?: { number: number; airsAt: string } | null;
+  seasons: { id: string; number: number; title: string | null; publishedEpisodes: number }[];
+}
+
+export interface EpisodeItem {
+  id: string;
+  seasonId: string;
+  seasonNumber: number | null;
+  number: number;
+  title: string | null;
+  synopsis: string | null;
+  durationSeconds: number | null;
+  thumbnailUrl: string | null;
+  hasVideo: boolean;
+  audioLanguages: string[];
+}
+
+export interface Quality {
+  label: string;
+  height: number | null;
+  width: number | null;
+  bandwidth: number | null;
+}
+
+export interface SourceSummary {
+  assetId: string;
+  provider: { id: string; name: string };
+  protocol: 'HLS' | 'DASH' | 'MP4' | 'EMBED' | 'OTHER';
+  resolution: string | null;
+  qualities: Quality[];
+  audioLanguages: { code: string; label: string }[];
+  primaryLanguage: string;
+}
+
+export interface PlaybackInfo {
+  session: { id: string; status: string; expiresAt: string; urlExpiresAt: string; refreshAfterSeconds: number };
+  source: SourceSummary & { url: string; mimeType: string; expiresAt: string };
+  alternatives: SourceSummary[];
+  subtitles: { id: string; language: string; label: string; format: 'VTT'; url: string; isDefault: boolean; isOfficial: boolean }[];
+  skip: { intro: { start: number; end: number } | null; outro: { start: number; end: number } | null };
+  episode: { id: string; number: number; title: string | null; durationSeconds: number | null; seasonNumber: number };
+  anime: { id: string; title: string };
+  navigation: { previousEpisodeId: string | null; nextEpisodeId: string | null };
+  resume: { positionSeconds: number; completed: boolean };
+  access: { type: string; licenseId: string | null; country: string | null };
+}
+
+export interface TitleProgress {
+  current: { episodeId: string | null; positionSeconds: number } | null;
+  episodes: { episodeId: string; positionSeconds: number; durationSeconds: number; completionPercentage: number; completed: boolean }[];
+}
+
+export interface ContinueItem {
+  animeId: string;
+  animeTitle: string;
+  episodeId: string | null;
+  episodeNumber: number | null;
+  positionSeconds: number;
+  durationSeconds: number;
+  completionPercentage: number;
+}
+
+const qs = (o: Record<string, string | number | undefined>) =>
+    Object.entries(o)
+        .filter(([, v]) => v !== undefined && v !== '')
+        .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+        .join('&');
+
+export const catalogApi = {
+  search: (q: { q?: string; sort?: string; genre?: string; kind?: TitleKind; available?: 'true'; year?: number; page?: number; limit?: number; lang: string }, signal?: AbortSignal) =>
+      live.request<{ items: AnimeCard[]; total: number; pages: number }>('GET', `/catalog/anime?${qs(q)}`, undefined, { signal, auth: false }),
+  genres: (lang: string) => live.request<{ items: { id: string; name: string; slug: string }[] }>('GET', `/catalog/genres?lang=${lang}`, undefined, { auth: false }),
+  cast: (id: string) => live.request<{ items: CastMember[] }>('GET', `/catalog/anime/${id}/cast`, undefined, { auth: false }),
+  anime: (id: string, lang: string) => live.request<AnimeDetails>('GET', `/catalog/anime/${id}?lang=${lang}`, undefined, { auth: false }),
+  episodes: (id: string, lang: string) => live.request<{ items: EpisodeItem[] }>('GET', `/catalog/anime/${id}/episodes?lang=${lang}`, undefined, { auth: false }),
+};
+
+export const streamApi = {
+  createSession: (body: { episodeId: string; assetId?: string; audioLanguage?: string }, signal?: AbortSignal) => live.request<PlaybackInfo>('POST', '/stream/sessions', body, { signal }),
+  refresh: (id: string) => live.request<PlaybackInfo>('POST', `/stream/sessions/${id}/refresh`, {}),
+  fallback: (id: string, reason: string) => live.request<PlaybackInfo>('POST', `/stream/sessions/${id}/fallback`, { reason }),
+  end: (id: string, reason = 'USER_ENDED') => live.request('POST', `/stream/sessions/${id}/end`, { reason }, { keepalive: true }).catch(() => undefined),
+};
+
+export const progressApi = {
+  update: (episodeId: string, positionSeconds: number, durationSeconds: number, keepalive = false) =>
+      live.request('PUT', `/progress/episodes/${episodeId}`, { positionSeconds, durationSeconds, clientUpdatedAt: new Date().toISOString() }, { keepalive }),
+  complete: (episodeId: string) => live.request('POST', `/progress/episodes/${episodeId}/complete`, {}),
+  anime: (animeId: string) => live.request<TitleProgress>('GET', `/progress/anime/${animeId}`),
+  continue: () => live.request<{ items: ContinueItem[] }>('GET', '/progress/continue'),
+};
+
+// ── Advanced discovery ───────────────────────────────────────────────────
+
+export interface CastMember {
+  id: string;
+  name: string;
+  nativeName: string | null;
+  imageUrl: string | null;
+  role: 'MAIN' | 'SUPPORTING' | 'BACKGROUND';
+  voiceActors: { id: string; name: string; nativeName: string | null; imageUrl: string | null }[];
+}
+
+export interface DiscoverCard extends AnimeCard {
+  studios: string[];
+  themes: string[];
+  match: { characters: { name: string; imageUrl: string | null; role: string; voiceActors: string[] }[]; storyScore: number | null } | null;
+}
+
+export interface DiscoverQuery {
+  kind?: TitleKind;
+  available?: 'true';
+  q?: string;
+  character?: string;
+  voiceActor?: string;
+  studio?: string;
+  genres?: string;
+  themes?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  description?: string;
+  sort?: 'relevance' | 'popular' | 'score' | 'newest' | 'title';
+  page?: number;
+  limit?: number;
+  lang: string;
+}
+
+export interface ImageMatch extends AnimeCard {
+  match: { similarity: number; episode: number | null; atSeconds: number; sceneImageUrl: string };
+}
+
+export const discoverApi = {
+  search: (q: DiscoverQuery, signal?: AbortSignal) =>
+      live.request<{ items: DiscoverCard[]; total: number; pages: number; matched: { characters: string[]; voiceActors: string[] } }>('GET', `/catalog/discover?${qs(q as unknown as Record<string, string | number | undefined>)}`, undefined, { signal, auth: false }),
+  characters: (q: string, signal?: AbortSignal) =>
+      live.request<{ items: { id: string; name: string; nativeName: string | null; imageUrl: string | null; anime: { id: string; title: string }[] }[] }>('GET', `/catalog/discover/characters?q=${encodeURIComponent(q)}`, undefined, { signal, auth: false }),
+  voiceActors: (q: string, signal?: AbortSignal) =>
+      live.request<{ items: { id: string; name: string; nativeName: string | null; imageUrl: string | null; roles: number }[] }>('GET', `/catalog/discover/voice-actors?q=${encodeURIComponent(q)}`, undefined, { signal, auth: false }),
+  studios: (q: string, signal?: AbortSignal) => live.request<{ items: { name: string; count: number }[] }>('GET', `/catalog/discover/studios?q=${encodeURIComponent(q)}`, undefined, { signal, auth: false }),
+  themes: () => live.request<{ items: { name: string; count: number }[] }>('GET', '/catalog/discover/themes', undefined, { auth: false }),
+  years: () => live.request<{ min: number; max: number }>('GET', '/catalog/discover/years', undefined, { auth: false }),
+  /** Find the anime a screenshot comes from. */
+  async image(file: Blob, lang: string) {
+    let res: Response;
+    try {
+      res = await fetch(`${API}/catalog/discover/image?lang=${lang}`, { method: 'POST', headers: { 'content-type': file.type || 'image/jpeg' }, body: file });
+    } catch {
+      throw new LiveError('NETWORK', 'Mangawy servers are not reachable. Check your connection.', 0);
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new LiveError(json?.error?.code ?? 'ERROR', json?.error?.message ?? `Request failed (${res.status})`, res.status);
+    return json as { items: ImageMatch[] };
+  },
+};
+
+// ── Mawy, the AI companion ───────────────────────────────────────────────
+
+export type MawyEmotion = 'neutral' | 'happy' | 'excited' | 'thinking' | 'surprised' | 'wink' | 'sad';
+
+export interface MawyReply {
+  text: string;
+  emotion: MawyEmotion;
+  titles: AnimeCard[];
+  suggestions: string[];
+  engine: 'claude' | 'catalogue';
+}
+
+export const mawyApi = {
+  reply: (body: { message: string; locale: string; spoilers: boolean; history: { role: 'user' | 'mawy'; text: string }[] }, signal?: AbortSignal) =>
+      live.request<MawyReply>('POST', '/ai/companion/reply', body, { signal }),
+};

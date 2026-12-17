@@ -1,0 +1,106 @@
+import { lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import type { Role } from '@/api';
+import { useSession, homeFor } from '@/lib/session';
+import { ProgressProvider } from '@/lib/progress';
+import { PageLoader } from '@/components/ui/Feedback';
+import { AppShell } from '@/components/app/AppShell';
+import Landing from '@/pages/Landing';
+import { LoginPage, SignupPage } from '@/pages/Auth';
+
+const Home = lazy(() => import('@/pages/app/Home'));
+const Manga = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaList })));
+const MangaDetail = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaDetail })));
+const MangaReader = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaReader })));
+const Series = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: () => <m.TitleBrowse kind="series" /> })));
+const Movies = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: () => <m.TitleBrowse kind="movie" /> })));
+const Discover = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: m.DiscoverPage })));
+const History = lazy(() => import('@/pages/app/History').then((m) => ({ default: m.HistoryPage })));
+const Community = lazy(() => import('@/pages/app/Community').then((m) => ({ default: m.Community })));
+const Shops = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopsPage })));
+const ShopPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopPage })));
+const ItemPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ItemPage })));
+const StreamTitle = lazy(() => import('@/pages/app/Watch').then((m) => ({ default: m.StreamTitle })));
+const StreamWatch = lazy(() => import('@/pages/app/Watch').then((m) => ({ default: m.StreamWatch })));
+const Profile = lazy(() => import('@/pages/app/Profile').then((m) => ({ default: m.Profile })));
+const MerchantShell = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.MerchantShell })));
+const MerchantHome = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.MerchantHome })));
+const ItemEditor = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ItemEditor })));
+const ShopSettings = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ShopSettings })));
+const AdminPage = lazy(() => import('@/pages/admin/Admin').then((m) => ({ default: m.AdminPage })));
+
+/** /app/stream/:animeId[/:episodeId] moved to /app/title/… */
+function StreamRedirect() {
+  const location = useLocation();
+  return <Navigate to={location.pathname.replace('/app/stream/', '/app/title/')} replace />;
+}
+
+/** Signed-in only, optionally for some account types. */
+function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
+  const { account } = useSession();
+  const location = useLocation();
+  if (account === undefined) return <PageLoader />;
+  if (!account) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (roles && !roles.includes(account.role)) return <Navigate to={homeFor(account)} replace />;
+  return <>{children}</>;
+}
+
+/** Signed-out only: a signed-in visitor goes to their area. */
+function GuestOnly({ children }: { children: ReactNode }) {
+  const { account } = useSession();
+  if (account) return <Navigate to={homeFor(account)} replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+          <Route path="/signup" element={<GuestOnly><SignupPage /></GuestOnly>} />
+          <Route
+            path="/app"
+            element={
+              <Guard>
+                <ProgressProvider>
+                  <AppShell />
+                </ProgressProvider>
+              </Guard>
+            }
+          >
+            <Route index element={<Home />} />
+            <Route path="manga" element={<Manga />} />
+            <Route path="manga/:id" element={<MangaDetail />} />
+            <Route path="manga/:id/read/:ch" element={<MangaReader />} />
+            <Route path="series" element={<Series />} />
+            <Route path="movies" element={<Movies />} />
+            <Route path="discover" element={<Discover />} />
+            <Route path="title/:animeId" element={<StreamTitle />} />
+            <Route path="title/:animeId/:episodeId" element={<StreamWatch />} />
+            {/* Older addresses */}
+            <Route path="anime/*" element={<Navigate to="/app/series" replace />} />
+            <Route path="watch/*" element={<Navigate to="/app/series" replace />} />
+            <Route path="stream" element={<Navigate to="/app/series" replace />} />
+            <Route path="stream/:animeId/*" element={<StreamRedirect />} />
+            <Route path="history" element={<History />} />
+            <Route path="community" element={<Community />} />
+            <Route path="shops" element={<Shops />} />
+            <Route path="shops/:id" element={<ShopPage />} />
+            <Route path="items/:id" element={<ItemPage />} />
+            <Route path="profile" element={<Profile />} />
+          </Route>
+          <Route path="/merchant" element={<Guard roles={['merchant']}><MerchantShell /></Guard>}>
+            <Route index element={<MerchantHome />} />
+            <Route path="items/new" element={<ItemEditor />} />
+            <Route path="items/:id" element={<ItemEditor />} />
+            <Route path="shop" element={<ShopSettings />} />
+          </Route>
+          <Route path="/admin" element={<Guard roles={['admin']}><AdminPage /></Guard>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}

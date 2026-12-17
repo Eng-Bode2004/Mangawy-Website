@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    @apply bg-void text-ink font-body antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply min-h-screen bg-void;
+    overflow-x: hidden;
+  }
+  /* Orbitron has no Arabic letters: Arabic headings use Cairo, bolder. */
+  [dir='rtl'] .font-display {
+    font-family: Cairo, sans-serif;
+    font-weight: 900;
+    letter-spacing: 0;
+  }
+  [dir='rtl'] .font-hud {
+    letter-spacing: 0 !important;
+  }
+  ::selection {
+    background: rgba(255, 122, 26, 0.45);
+  }
+  :focus-visible {
+    outline: 2px solid #00e5ff;
+    outline-offset: 2px;
+  }
+  input,
+  textarea,
+  select {
+    @apply text-ink;
+  }
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  /* Game-style cut corners. */
+  .cut {
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  }
+  .cut-sm {
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+
+  .panel {
+    @apply relative rounded-2xl border border-edge bg-panel/80 shadow-panel backdrop-blur-xl;
+  }
+  .panel-glow {
+    @apply panel;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 122, 26, 0.12), 0 30px 60px -30px rgba(255, 122, 26, 0.25);
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 font-display text-sm font-bold uppercase tracking-[0.12em] transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn cut-sm bg-gradient-to-br from-plasma via-orange to-orange-600 text-void hover:-translate-y-0.5 hover:shadow-neon active:translate-y-0;
+  }
+  .btn-ghost {
+    @apply btn cut-sm border border-edge bg-white/[0.03] text-ink hover:border-cyan/60 hover:bg-cyan/[0.06] hover:text-cyan-200;
+  }
+  .btn-danger {
+    @apply btn cut-sm border border-magenta/50 bg-magenta/10 text-magenta hover:bg-magenta/20;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-edge bg-deep/80 px-4 py-3 text-[15px] text-ink placeholder:text-ink-dim transition focus:border-cyan/70 focus:outline-none focus:ring-2 focus:ring-cyan/20;
+  }
+  .label {
+    @apply mb-1.5 block font-hud text-xs uppercase tracking-[0.18em] text-ink-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-edge bg-white/[0.03] px-3 py-1.5 text-sm font-semibold text-ink-muted transition hover:border-orange/50 hover:text-ink;
+  }
+  .chip-on {
+    @apply border-orange/70 bg-orange/15 text-ink shadow-neon;
+  }
+
+  .hud-label {
+    @apply font-hud text-[11px] uppercase tracking-[0.24em] text-cyan;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-b from-white via-plasma to-orange bg-clip-text text-transparent;
+  }
+
+  /* Corner brackets on a HUD frame. */
+  .brackets::before,
+  .brackets::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: rgba(0, 229, 255, 0.7);
+    pointer-events: none;
+  }
+  .brackets::before {
+    top: -1px;
+    inset-inline-start: -1px;
+    border-top-width: 2px;
+    border-inline-start-width: 2px;
+  }
+  .brackets::after {
+    bottom: -1px;
+    inset-inline-end: -1px;
+    border-bottom-width: 2px;
+    border-inline-end-width: 2px;
+  }
+
+  .scanlines {
+    background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
+  }
+
+  .grid-floor {
+    background-image: linear-gradient(rgba(255, 122, 26, 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 122, 26, 0.25) 1px, transparent 1px);
+    background-size: 60px 60px;
+    transform: perspective(500px) rotateX(62deg);
+    transform-origin: bottom;
+    mask-image: linear-gradient(to top, black 10%, transparent 85%);
+  }
+
+  .line-mask {
+    @apply block overflow-hidden pb-[0.08em];
+  }
+}
+
+/* Scroll reveal for landing sections (useReveal). Uses the separate
+   `translate` property so hover transforms on cards keep working. */
+[data-reveal] {
+  opacity: 0;
+  translate: 0 40px;
+  transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.5s, box-shadow 0.5s, border-color 0.3s;
+}
+[data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    translate: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

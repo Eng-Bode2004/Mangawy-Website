@@ -1,0 +1,61 @@
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { CheckCircle2, Loader2, TriangleAlert } from 'lucide-react';
+
+export function Spinner({ className = '' }: { className?: string }) {
+  return <Loader2 className={`h-5 w-5 animate-spin text-orange ${className}`} />;
+}
+
+export function PageLoader() {
+  return (
+    <div className="grid min-h-[50vh] place-items-center">
+      <Spinner className="h-8 w-8" />
+    </div>
+  );
+}
+
+export function Empty({ icon, title, copy, action }: { icon?: ReactNode; title: string; copy?: string; action?: ReactNode }) {
+  return (
+    <div className="panel flex flex-col items-center px-6 py-14 text-center">
+      {icon && <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-orange/10 text-orange">{icon}</div>}
+      <h3 className="text-lg font-extrabold">{title}</h3>
+      {copy && <p className="mt-2 max-w-md text-ink-muted">{copy}</p>}
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+export function Alert({ kind = 'error', children }: { kind?: 'error' | 'info'; children: ReactNode }) {
+  return (
+    <div role="alert" className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${kind === 'error' ? 'border-magenta/40 bg-magenta/10 text-magenta' : 'border-cyan/30 bg-cyan/10 text-cyan-200'}`}>
+      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+type ToastFn = (text: string) => void;
+const ToastCtx = createContext<ToastFn>(() => {});
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
+  const show = useCallback<ToastFn>((text) => {
+    const id = Date.now() + Math.random();
+    setToasts((l) => [...l, { id, text }]);
+    window.setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), 3200);
+  }, []);
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex flex-col items-center gap-2 px-4" aria-live="polite">
+        {toasts.map((t) => (
+          <div key={t.id} className="panel flex animate-rise items-center gap-2.5 px-4 py-3 text-sm font-bold">
+            <CheckCircle2 className="h-4 w-4 text-mint" />
+            {t.text}
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
+export const useToast = () => useContext(ToastCtx);
