@@ -462,10 +462,33 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
   );
 }
 
+// ── Embed player ─────────────────────────────────────────────────────────
+
 /**
- * An embed player page shown inside a sandboxed frame. The partner's page can
- * run its player and open ad windows, but can never navigate or read Mangawy's
- * page. A visible "open in new tab" link is always shown: the browser silently
+ * Hosts whose player detects a sandboxed iframe and refuses to run.
+ * These are loaded WITHOUT the sandbox attribute so their player can start.
+ */
+const SANDBOX_EXEMPT_HOSTS = [
+  'garageband.rocks',
+  'stellarconductornexus.com',
+];
+
+function isSandboxExempt(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return SANDBOX_EXEMPT_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * An embed player page shown inside a frame. Trusted partner hosts
+ * (SANDBOX_EXEMPT_HOSTS) are loaded without the sandbox attribute because
+ * their player detects sandboxed environments and refuses to play. Other
+ * partners keep the sandbox so they cannot navigate or read Mangawy's page.
+ *
+ * A visible "open in new tab" link is always shown: the browser silently
  * blocks framing for sites that send X-Frame-Options: DENY or CSP
  * frame-ancestors 'none', and there is no client-side way to detect that.
  */
@@ -474,6 +497,8 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
   const [watched, setWatched] = useState(playback.resume.completed);
   const partner = playback.source.provider.name.replace(/^Official embed:\s*/i, '');
   const { previousEpisodeId, nextEpisodeId } = playback.navigation;
+  const exempt = isSandboxExempt(playback.source.url);
+
   return (
       <div>
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
@@ -482,10 +507,15 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
               src={playback.source.url}
               title={playback.anime.title}
               className="absolute inset-0 h-full w-full border-0"
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
-              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms"
+              {...(exempt
+                  ? {}
+                  : {
+                      sandbox:
+                          'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms',
+                    })}
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
