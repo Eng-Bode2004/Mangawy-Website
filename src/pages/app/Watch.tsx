@@ -34,6 +34,21 @@ function useLive() {
   );
 }
 
+/**
+ * أي رابط من anyembed/vidsrc لازم يعدي على /stream/proxy بتاعنا
+ * لأن المتصفح مش مسموح له يبعت Referer/Origin.
+ */
+function proxyUrlIfNeeded(url: string): string {
+  if (!url) return url;
+  const needsProxy =
+      url.includes('anyembed.xyz') ||
+      url.includes('api.proxy') ||
+      url.includes('vidsrc');
+  if (!needsProxy) return url;
+  const base = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1').replace(/\/+$/, '');
+  return `${base}/stream/proxy?url=${encodeURIComponent(url)}`;
+}
+
 // ── Streaming account ────────────────────────────────────────────────────
 
 export function LiveSignIn() {
@@ -403,6 +418,15 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
   }
   if (!playback) return <PageLoader />;
 
+  // ✅ إذا كان المصدر من anyembed، نمرره عبر البروكسي بتاعنا.
+  const playbackForPlayer: PlaybackInfo = {
+    ...playback,
+    source: {
+      ...playback.source,
+      url: proxyUrlIfNeeded(playback.source.url),
+    },
+  };
+
   return (
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -425,7 +449,7 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
             <EmbedPlayer playback={playback} episodeId={episodeId} onNavigate={(id) => navigate(`/app/title/${animeId}/${id}`)} />
         ) : (
             <VideoPlayer
-                playback={playback}
+                playback={playbackForPlayer}
                 startAt={startAt}
                 onProgress={onProgress}
                 onEnded={onEnded}
@@ -513,9 +537,9 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
               {...(exempt
                   ? {}
                   : {
-                      sandbox:
-                          'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms',
-                    })}
+                    sandbox:
+                        'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms',
+                  })}
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
