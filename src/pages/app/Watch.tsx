@@ -178,7 +178,8 @@ export function StreamTitle() {
 
   if (error) return <Alert>{error}</Alert>;
   if (!anime) return <PageLoader />;
-  const byEpisode = new Map(progress?.episodes.map((p) => [p.episodeId, p]) ?? []);
+  // Episodes are chosen in the player; this page only starts the first one, or
+  // the one the viewer stopped at.
   const resumeId = progress?.current?.episodeId ?? episodes.find((e) => e.hasVideo)?.id;
   const isMovie = anime.kind === 'movie';
 
@@ -205,10 +206,12 @@ export function StreamTitle() {
                   ))}
                 </div>
             )}
-            {resumeId && (
-                <Link to={`/app/title/${anime.id}/${resumeId}`} className="btn-primary mt-6">
+            {resumeId ? (
+                <Link to={`/app/title/${anime.id}/${resumeId}`} className="btn-primary mt-6" data-testid="title-play">
                   <Play className="h-4 w-4" /> {progress?.current ? s.resume : isMovie ? tt.playMovie : s.play}
                 </Link>
+            ) : (
+                <p className="mt-6 text-sm font-bold text-ink-dim">{s.noVideo}</p>
             )}
           </div>
         </div>
@@ -236,31 +239,6 @@ export function StreamTitle() {
             </section>
         )}
 
-        {!(isMovie && episodes.length <= 1) && <h2 className="mt-10 text-xl font-extrabold">{s.episodes}</h2>}
-        {isMovie && episodes.length <= 1 && <div className="mt-10" />}
-        <div className="mt-4 space-y-2" data-testid="episode-list">
-          {episodes.map((e) => {
-            const p = byEpisode.get(e.id);
-            const pct = p ? (p.completed ? 100 : p.completionPercentage) : 0;
-            const body = (
-                <div className={`panel flex items-center gap-4 p-3 transition ${e.hasVideo ? 'hover:border-orange/50' : 'opacity-60'}`}>
-                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-orange/10 font-display font-black text-orange">{e.number}</div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{e.title ?? s.episode(e.number)}</p>
-                    <p className="text-xs text-ink-muted">
-                      {anime.seasons.length > 1 && e.seasonNumber != null ? `${s.season(e.seasonNumber)} · ` : ''}
-                      {e.durationSeconds ? clock(e.durationSeconds) : ''}
-                      {e.audioLanguages.length ? ` · ${e.audioLanguages.join(' / ').toUpperCase()}` : ''}
-                    </p>
-                    {pct > 0 && <div className="mt-1.5 h-1 rounded-full bg-white/10"><div className="h-1 rounded-full bg-orange" style={{ width: `${pct}%` }} /></div>}
-                  </div>
-                  {p?.completed ? <CheckCircle2 className="h-5 w-5 text-mint" aria-label={s.watched} /> : e.hasVideo ? <Play className="h-5 w-5 text-orange" /> : <span className="text-xs text-ink-dim">{s.noVideo}</span>}
-                </div>
-            );
-            return e.hasVideo ? <Link key={e.id} className="block" to={`/app/title/${anime.id}/${e.id}`}>{body}</Link> : <div key={e.id}>{body}</div>;
-          })}
-        </div>
-
       </div>
   );
 }
@@ -286,13 +264,17 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
   const lastSent = useRef(0);
   const { lang } = useI18n();
   // Titles in the reader's language (the playback API returns the stored ones).
-  const [names, setNames] = useState<{ anime: string; episodes: Map<string, string | null> } | null>(null);
+  const [names, setNames] = useState<{ anime: string; kind: AnimeDetails['kind']; episodes: Map<string, string | null>; list: EpisodeItem[] } | null>(null);
   useEffect(() => {
     Promise.all([catalogApi.anime(animeId, lang), catalogApi.episodes(animeId, lang)]).then(
-        ([a, e]) => setNames({ anime: a.title, episodes: new Map(e.items.map((x) => [x.id, x.title])) }),
+        ([a, e]) => setNames({ anime: a.title, kind: a.kind, episodes: new Map(e.items.map((x) => [x.id, x.title])), list: e.items }),
         () => setNames(null),
     );
   }, [animeId, lang]);
+
+  const picker = names && !(names.kind === 'movie' && names.list.length <= 1) && (
+      <EpisodePicker animeId={animeId} episodes={names.list} currentId={episodeId} />
+  );
 
   const open = useCallback(
       async (opts: { assetId?: string; at?: number; signal?: AbortSignal } = {}) => {
@@ -380,17 +362,18 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
 
   if (error) {
     return (
-        <div className="mx-auto max-w-2xl py-10">
+        <div className="py-10">
           <Empty
               icon={error.code === 'SUBSCRIPTION_REQUIRED' ? <Lock className="h-6 w-6" /> : <Tv className="h-6 w-6" />}
               title={error.message}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Link to={`/app/title/${animeId}`} className="btn-ghost">{s.episodes}</Link>
+                  <Link to={`/app/title/${animeId}`} className="btn-ghost">{s.backToTitle}</Link>
                   {['STREAM_UNAVAILABLE', 'NETWORK', 'SESSION_EXPIRED'].includes(error.code) && <button type="button" className="btn-primary" onClick={() => void open()}>{s.player.retry}</button>}
                 </div>
               }
           />
+          {picker}
         </div>
     );
   }
@@ -451,7 +434,75 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
                 }
             />
         )}
+        {picker}
       </div>
+  );
+}
+
+// ── Episode picker ───────────────────────────────────────────────────────
+
+/** Every episode of the series under the player, one season at a time. */
+function EpisodePicker({ animeId, episodes, currentId }: { animeId: string; episodes: EpisodeItem[]; currentId: string }) {
+  const s = useStreamText();
+  const seasons = [...new Set(episodes.map((e) => e.seasonNumber))];
+  const [season, setSeason] = useState(() => episodes.find((e) => e.id === currentId)?.seasonNumber ?? seasons[0]);
+  const [progress, setProgress] = useState<TitleProgress | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const shown = episodes.filter((e) => e.seasonNumber === season);
+  const byEpisode = new Map(progress?.episodes.map((p) => [p.episodeId, p]) ?? []);
+
+  useEffect(() => {
+    progressApi.anime(animeId).then(setProgress, () => setProgress(null));
+  }, [animeId]);
+
+  // Long series: bring the playing episode into view inside the list, without moving the page.
+  useEffect(() => {
+    const list = box.current;
+    const now = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (list && now) list.scrollTop = now.offsetTop - (list.clientHeight - now.offsetHeight) / 2;
+  }, [season]);
+
+  if (!episodes.length) return null;
+  return (
+      <section className="mt-8" data-testid="episode-picker">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="me-2 text-xl font-extrabold">{s.episodes}</h2>
+          {seasons.length > 1 && seasons.map((n) => (
+              <button
+                  key={n ?? 'none'}
+                  type="button"
+                  aria-pressed={n === season}
+                  onClick={() => setSeason(n)}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${n === season ? 'border-orange bg-orange/15 text-orange' : 'border-edge text-ink-muted hover:border-orange/50'}`}
+              >
+                {n == null ? s.episodes : s.season(n)}
+              </button>
+          ))}
+        </div>
+        <div ref={box} className="relative mt-4 grid max-h-[26rem] grid-cols-1 gap-2 overflow-y-auto pe-1 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((e) => {
+            const current = e.id === currentId;
+            const p = byEpisode.get(e.id);
+            const pct = p ? (p.completed ? 100 : p.completionPercentage) : 0;
+            const row = (
+                <div className={`flex h-full items-center gap-3 rounded-2xl border p-2.5 transition ${current ? 'border-orange bg-orange/10' : e.hasVideo ? 'border-white/10 bg-white/[0.04] hover:border-orange/50' : 'border-white/10 bg-white/[0.04] opacity-60'}`}>
+                  <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl font-display font-black ${current ? 'bg-orange text-white' : 'bg-orange/10 text-orange'}`}>{e.number}</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold">{e.title ?? s.episode(e.number)}</p>
+                    <p className="text-xs text-ink-muted">{e.durationSeconds ? clock(e.durationSeconds) : ''}</p>
+                    {pct > 0 && <div className="mt-1 h-1 rounded-full bg-white/10"><div className="h-1 rounded-full bg-orange" style={{ width: `${pct}%` }} /></div>}
+                  </div>
+                  {current ? <span className="shrink-0 text-xs font-bold text-orange">{s.playing}</span> : p?.completed ? <CheckCircle2 className="h-5 w-5 shrink-0 text-mint" aria-label={s.watched} /> : e.hasVideo ? <Play className="h-4 w-4 shrink-0 text-orange" /> : <span className="shrink-0 text-xs text-ink-dim">{s.noVideo}</span>}
+                </div>
+            );
+            return e.hasVideo && !current ? (
+                <Link key={e.id} to={`/app/title/${animeId}/${e.id}`}>{row}</Link>
+            ) : (
+                <div key={e.id} aria-current={current || undefined}>{row}</div>
+            );
+          })}
+        </div>
+      </section>
   );
 }
 
