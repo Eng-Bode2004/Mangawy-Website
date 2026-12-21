@@ -1,6 +1,4 @@
 // Client for the real Mangawy backend (catalogue, streaming, progress).
-// The rest of the website still runs on the local MockApi; streaming needs
-// real accounts, licenses and playback sessions, so it talks to the API.
 // Access token in memory; refresh token in localStorage.
 
 const API = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1').replace(/\/+$/, '');
@@ -69,6 +67,14 @@ class LiveAccount {
     this.emit();
   }
 
+  /** The website's profile for this account: its email (Google accounts may have none) and kind. */
+  get email() {
+    return this.me ? (this.me.user.email ?? `${this.me.user.username}@google.mangawy`) : null;
+  }
+  get role() {
+    return this.me?.roles.includes('MERCHANT') ? ('merchant' as const) : ('user' as const);
+  }
+
   get signedIn() {
     return !!this.me;
   }
@@ -109,13 +115,15 @@ class LiveAccount {
   }
 
   async request<T>(method: string, path: string, body?: unknown, opts: { signal?: AbortSignal; auth?: boolean; keepalive?: boolean } = {}): Promise<T> {
+    // A picture is sent as it is; anything else as JSON.
+    const file = body instanceof Blob ? body : null;
     const send = () =>
         fetch(`${API}${path}`, {
           method,
           signal: opts.signal,
           keepalive: opts.keepalive,
-          headers: { 'content-type': 'application/json', ...(opts.auth !== false && this.access ? { authorization: `Bearer ${this.access}` } : {}) },
-          body: body === undefined ? undefined : JSON.stringify(body),
+          headers: { 'content-type': file ? file.type || 'application/octet-stream' : 'application/json', ...(opts.auth !== false && this.access ? { authorization: `Bearer ${this.access}` } : {}) },
+          body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
         });
     let res: Response;
     try {
@@ -150,8 +158,14 @@ class LiveAccount {
     this.emit();
   }
 
-  async register(username: string, email: string, password: string) {
-    this.store(await this.request<Tokens>('POST', '/auth/register', { username, email, password, deviceName: 'Mangawy website' }, { auth: false }));
+  /** Loads the account again (its roles changed). */
+  async reload() {
+    this.me = await this.request<LiveMe>('GET', '/me');
+    this.emit();
+  }
+
+  async register(username: string, email: string, password: string, accountType: 'USER' | 'MERCHANT' = 'USER', displayName?: string) {
+    this.store(await this.request<Tokens>('POST', '/auth/register', { username, email, password, accountType, displayName, deviceName: 'Mangawy website' }, { auth: false }));
     // Signed in right away: load the account so every page sees it.
     this.me ??= await this.request<LiveMe>('GET', '/me');
     this.emit();

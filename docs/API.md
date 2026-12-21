@@ -1,62 +1,19 @@
-# Mangawy API — what the website (and the mobile app) need from the backend
+# Mangawy API — shops and orders
 
-Today the website runs on `MockApi` (`src/api/mock.ts`), which keeps everything in
-the browser's localStorage. **Shops and items saved there are not visible to the
-mobile app or to other browsers.** To make a merchant's items appear in the app's
-Shops, the backend must provide the endpoints below; then replace `MockApi` with an
-HTTP client implementing `MangawyApi` (`src/api/types.ts`) and point the mobile app at
-the same endpoints.
+Accounts, the anime catalogue, streaming, shops, products and orders live on the
+Mangawy backend (`Backend`, `/api/v1`). The website talks to it through
+`src/api/live.ts` (accounts, streaming) and `src/api/shops.ts` (shops and orders).
+Only the profile look (photo, badge, status) and the manga reading progress are
+still kept in the browser (`src/api/local.ts`).
 
-All bodies are JSON. Field names and shapes match `src/api/types.ts`. Times are
-milliseconds since 1970 (UTC). Prices are Egyptian pounds.
+Bodies are JSON, shapes match `src/api/types.ts`, times are milliseconds since 1970
+(UTC) and prices are Egyptian pounds. Errors are `{ error: { code, message, field?, details? } }`;
+`details.reason` is one of `SHOP_EXISTS`, `SHOP_NOT_VERIFIED`, `OUT_OF_STOCK`, `OWN_SHOP`.
 
-## Auth
+## Storefront — anyone
 
-| Method | Path | Who | Body / result |
-| --- | --- | --- | --- |
-| POST | `/auth/signup` | anyone | `{ name, email, password, role: "user" \| "merchant" }` → `Session` |
-| POST | `/auth/login` | anyone | `{ email, password }` → `Session` |
-| POST | `/auth/logout` | signed in | — |
-| GET | `/me` | signed in | `Account` |
-| PATCH | `/me` | signed in | `{ name?, status?, badge?, photo? }` → `Account` |
-
-`Session = { token, account }`. Send the token as `Authorization: Bearer <token>`.
-Admin accounts are never created through sign-up.
-
-Errors: `{ code, message, field? }` with HTTP 400 `invalid_input`, 409 `email_taken` /
-`shop_exists`, 401 `bad_credentials` / `unauthorized`, 403 `forbidden` /
-`shop_not_verified`, 404 `not_found`.
-
-## Progress (watch & read history, XP)
-
-| Method | Path | Who | Body / result |
-| --- | --- | --- | --- |
-| GET | `/me/progress` | signed in | `ProgressData` (`src/data/progress.ts`) |
-| PUT | `/me/progress` | signed in | `ProgressData` |
-
-The mobile app keeps the same data in `ProgressStore`; syncing both through this
-endpoint gives one history across web and app.
-
-## Shops — merchant
-
-| Method | Path | Who | Body / result |
-| --- | --- | --- | --- |
-| GET | `/merchant/shop` | merchant | `Shop` or 404 |
-| POST | `/merchant/shop` | merchant | `ShopInput` → `Shop` with `status: "pending"`. Allowed when the merchant has no shop, or theirs is `rejected` (resubmission). |
-| PUT | `/merchant/shop` | merchant, verified shop | `ShopInput` → `Shop`. Changing `name` or `registration` sets `status` back to `pending`. |
-| GET | `/merchant/items` | merchant | `ShopItem[]` (including hidden ones) |
-| POST | `/merchant/items` | merchant, verified shop | `ItemInput` → `ShopItem` |
-| PUT | `/merchant/items/:id` | owner of the item | `ItemInput` → `ShopItem` |
-| DELETE | `/merchant/items/:id` | owner of the item | — |
-
-Validation (same as the mock): shop name ≥ 2 chars, description ≥ 20, ≥ 1 category,
-city, phone `^\+?[0-9 ()-]{8,18}$`, registration ≥ 4 chars. Item name ≥ 2 chars,
-price > 0, stock ≥ 0 (integer), 1–4 images. Images should be uploaded as files
-(e.g. `POST /uploads` → URL) rather than the data URLs the mock stores.
-
-## Storefront — users on web and mobile
-
-Only `verified` shops and `active` items of verified shops are returned.
+Only `verified` shops and `active` products of verified shops are returned. The public
+`Shop` leaves out `registration` and the review details.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -64,17 +21,46 @@ Only `verified` shops and `active` items of verified shops are returned.
 | GET | `/shops/:id` | `Shop` |
 | GET | `/items?shopId=&category=&animeId=&mangaId=&search=` | `ShopItem[]`, newest first |
 | GET | `/items/:id` | `{ item, shop }` |
+| GET | `/media/public/shop/:id` | a shop or product picture |
 
-`animeId` / `mangaId` power "Shop this anime" on title pages. The public `Shop`
-response should leave out `registration`.
+## Orders — signed in
 
-## Admin — shop verification
+The customer pays the shop in cash on delivery.
 
-| Method | Path | Who | Body / result |
-| --- | --- | --- | --- |
-| GET | `/admin/shops?status=` | admin | `Shop[]`, pending first |
-| POST | `/admin/shops/:id/approve` | admin | → `Shop` (`verified`, `reviewedAt` set) |
-| POST | `/admin/shops/:id/reject` | admin | `{ reason }` (≥ 5 chars) → `Shop` (`rejected`, `rejectionReason`) |
+| Method | Path | Body / result |
+| --- | --- | --- |
+| GET | `/orders` | `{ items: Order[] }`, the caller's own |
+| POST | `/orders` | `{ items: [{ itemId, quantity }], name, phone, city, address, note? }` → `Order`. One shop per order; prices come from the server and stock is taken right away. |
+| POST | `/orders/:id/cancel` | Only while `new`. Stock goes back. |
 
-Notify the merchant (email or push) on approve and reject; the website's merchant
-page already refreshes when the shop's status changes.
+## Shop owner — `/merchant`
+
+`POST /merchant/join` turns any account into a shop owner; signing up with
+`accountType: "MERCHANT"` does the same.
+
+| Method | Path | Body / result |
+| --- | --- | --- |
+| POST | `/merchant/images` | the JPG, PNG or WebP file itself (3 MB at most) → `{ url }`, used in `logo`, `banner` and `images` |
+| GET | `/merchant/shop` | `Shop` or 404 |
+| POST | `/merchant/shop` | `ShopInput` → `Shop` (`pending`). For a first shop, or to resend a `rejected` one. |
+| PUT | `/merchant/shop` | Verified shops. Changing `name` or `registration` sends it back to `pending`. |
+| GET / POST | `/merchant/items` | own products, hidden ones too / `ItemInput` → `ShopItem` |
+| PUT / DELETE | `/merchant/items/:id` | own product |
+| GET | `/merchant/orders?status=&page=&limit=` | `{ items, total, page, limit }` |
+| POST | `/merchant/orders/:id/status` | `{ status, reason? }`: `new` → `confirmed` → `shipped` → `delivered` (shipping can be skipped), or `cancelled` before delivery |
+| GET | `/merchant/stats?days=30` | `SalesStats` |
+
+## Admin — `/admin/shops`
+
+Used by the Admin Dashboard. Needs an admin session and the `shops:review` permission.
+
+| Method | Path | Body / result |
+| --- | --- | --- |
+| GET | `/admin/shops?status=&search=&page=&limit=` | shops with their owner and totals, waiting ones first |
+| GET | `/admin/shops/stats?days=30` | sales of every shop together |
+| GET | `/admin/shops/orders?shopId=&status=&search=&page=&limit=` | orders |
+| GET | `/admin/shops/:id?days=30` | `{ shop, items, stats }` |
+| POST | `/admin/shops/:id/approve` | also reopens a suspended shop |
+| POST | `/admin/shops/:id/reject`, `/suspend` | `{ reason }` (5+ characters), emailed to the owner |
+
+A sale is an order marked `delivered`, counted on that day (Egypt time).

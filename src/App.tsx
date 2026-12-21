@@ -20,6 +20,7 @@ const Community = lazy(() => import('@/pages/app/Community').then((m) => ({ defa
 const Shops = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopsPage })));
 const ShopPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopPage })));
 const ItemPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ItemPage })));
+const Orders = lazy(() => import('@/pages/app/Orders').then((m) => ({ default: m.OrdersPage })));
 const StreamTitle = lazy(() => import('@/pages/app/Watch').then((m) => ({ default: m.StreamTitle })));
 const StreamWatch = lazy(() => import('@/pages/app/Watch').then((m) => ({ default: m.StreamWatch })));
 const Profile = lazy(() => import('@/pages/app/Profile').then((m) => ({ default: m.Profile })));
@@ -28,7 +29,6 @@ const MerchantHome = lazy(() => import('@/pages/merchant/Merchant').then((m) => 
 const ItemEditor = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ItemEditor })));
 const ShopSettings = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ShopSettings })));
 const ProfileSetup = lazy(() => import('@/pages/ProfileSetup'));
-const AdminPage = lazy(() => import('@/pages/admin/Admin').then((m) => ({ default: m.AdminPage })));
 
 /** /app/stream/:animeId[/:episodeId] moved to /app/title/… */
 function StreamRedirect() {
@@ -93,6 +93,7 @@ export default function App() {
             <Route path="shops" element={<Shops />} />
             <Route path="shops/:id" element={<ShopPage />} />
             <Route path="items/:id" element={<ItemPage />} />
+            <Route path="orders" element={<Orders />} />
             <Route path="profile" element={<Profile />} />
           </Route>
           <Route path="/merchant" element={<Guard roles={['merchant']}><MerchantShell /></Guard>}>
@@ -101,7 +102,6 @@ export default function App() {
             <Route path="items/:id" element={<ItemEditor />} />
             <Route path="shop" element={<ShopSettings />} />
           </Route>
-          <Route path="/admin" element={<Guard roles={['admin']}><AdminPage /></Guard>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

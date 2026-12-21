@@ -1,8 +1,9 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Compass, Film, History, Home, LogOut, Menu, ShieldCheck, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
+import { BookOpen, Compass, Film, History, Home, LogOut, Menu, Package, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
+import { useShoppingText } from '@/i18n/shopping';
 import { MawyChat } from './MawyChat';
 import { useSession, useSignOut } from '@/lib/session';
 import { useProgress } from '@/lib/progress';
@@ -14,6 +15,7 @@ import { Avatar } from './Avatar';
 export function useNav() {
   const { t } = useI18n();
   const tt = useTitlesText();
+  const st = useShoppingText();
   return [
     { to: '/app', end: true, icon: Home, label: t.app.nav.home },
     { to: '/app/series', icon: Tv, label: tt.nav.series },
@@ -22,6 +24,7 @@ export function useNav() {
     { to: '/app/manga', icon: BookOpen, label: t.app.nav.manga },
     { to: '/app/community', icon: Trophy, label: t.app.nav.community },
     { to: '/app/shops', icon: ShoppingBag, label: t.app.nav.shops },
+    { to: '/app/orders', icon: Package, label: st.nav },
     { to: '/app/history', icon: History, label: t.app.nav.history },
     { to: '/app/profile', icon: UserRound, label: t.app.nav.profile },
   ];
@@ -105,12 +108,6 @@ export function AppShell() {
               {t.app.nav.myShop}
             </NavLink>
           )}
-          {account?.role === 'admin' && (
-            <NavLink to="/admin" className="mt-4 flex items-center gap-3 rounded-xl border border-cyan/30 px-3 py-2.5 text-[15px] font-bold text-cyan hover:bg-cyan/10">
-              <ShieldCheck className="h-[18px] w-[18px]" />
-              {t.app.nav.admin}
-            </NavLink>
-          )}
         </nav>
         <XpWidget />
         <div className="mt-4 flex items-center gap-2">
@@ -161,12 +158,6 @@ export function AppShell() {
                 <NavLink to="/merchant" className="flex items-center gap-2.5 rounded-xl border border-orange/30 px-3 py-3 text-sm font-bold text-plasma">
                   <Store className="h-[18px] w-[18px] shrink-0" />
                   <span className="truncate">{t.app.nav.myShop}</span>
-                </NavLink>
-              )}
-              {account?.role === 'admin' && (
-                <NavLink to="/admin" className="flex items-center gap-2.5 rounded-xl border border-cyan/30 px-3 py-3 text-sm font-bold text-cyan">
-                  <ShieldCheck className="h-[18px] w-[18px] shrink-0" />
-                  <span className="truncate">{t.app.nav.admin}</span>
                 </NavLink>
               )}
             </div>

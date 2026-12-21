@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
-import { api } from '@/api';
+import { shopApi } from '@/api';
 import { ANIME, GENRES, MANGA, mangaById, textOf, type Genre } from '@/data/catalog';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useProgress } from '@/lib/progress';
@@ -48,7 +48,7 @@ export function MangaDetail() {
   const { progress, version } = useProgress();
   void version;
   const manga = mangaById(id);
-  const { data: items } = useApi(() => api.items({ mangaId: id }), [id]);
+  const { data: items } = useApi(() => shopApi.items({ mangaId: id }), [id]);
   const [page, setPage] = useState(0);
   if (!manga) return <Empty title={t.common.notFound} action={<Link to="/app/manga" className="btn-ghost">{t.common.back}</Link>} />;
   const anime = ANIME.find((a) => a.title.toLowerCase().startsWith(manga.title.toLowerCase().split(':')[0]));

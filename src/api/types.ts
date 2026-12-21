@@ -1,10 +1,9 @@
-// The Mangawy API as the website uses it. `MockApi` implements it in the
-// browser until the backend exists; the same shapes are documented as REST
-// endpoints in docs/API.md so the backend and the mobile app can share them.
+// Shapes shared by the website and the Mangawy server (docs/API.md).
 
 import type { ProgressData } from '@/data/progress';
 
-export type Role = 'user' | 'merchant' | 'admin';
+/** A shop owner can also watch, read and buy like everyone else. */
+export type Role = 'user' | 'merchant';
 
 export interface Account {
   id: string;
@@ -25,7 +24,7 @@ export interface Session {
   account: Account;
 }
 
-export type ShopStatus = 'pending' | 'verified' | 'rejected';
+export type ShopStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
 
 export type ShopCategory = 'figures' | 'manga' | 'apparel' | 'posters' | 'cosplay' | 'accessories' | 'collectibles' | 'games';
 export const SHOP_CATEGORIES: ShopCategory[] = ['figures', 'manga', 'apparel', 'posters', 'cosplay', 'accessories', 'collectibles', 'games'];
@@ -48,9 +47,8 @@ export interface ShopInput {
 
 export interface Shop extends ShopInput {
   id: string;
-  ownerId: string;
-  ownerName: string;
   status: ShopStatus;
+  /** Why an admin rejected or suspended it (only the owner gets this). */
   rejectionReason?: string;
   submittedAt: number;
   reviewedAt?: number;
@@ -87,16 +85,48 @@ export interface ItemQuery {
   search?: string;
 }
 
-export type ApiErrorCode =
-  | 'invalid_input'
-  | 'email_taken'
-  | 'bad_credentials'
-  | 'unauthorized'
-  | 'forbidden'
-  | 'not_found'
-  | 'shop_exists'
-  | 'shop_not_verified'
-  | 'storage_full';
+export type OrderStatus = 'new' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+
+export interface Delivery {
+  name: string;
+  phone: string;
+  city: string;
+  address: string;
+}
+
+/** The customer pays the shop in cash on delivery. */
+export interface OrderInput extends Delivery {
+  items: { itemId: string; quantity: number }[];
+  note?: string;
+}
+
+export interface Order {
+  id: string;
+  number: string;
+  shopId: string;
+  shopName: string;
+  customer: Delivery;
+  note?: string;
+  items: { itemId: string; name: string; category: ShopCategory; price: number; quantity: number }[];
+  total: number;
+  status: OrderStatus;
+  cancelledBy?: 'customer' | 'shop';
+  cancelReason?: string;
+  createdAt: number;
+}
+
+/** Sales are delivered orders. */
+export interface SalesStats {
+  days: number;
+  period: { orders: number; delivered: number; revenue: number; averageOrder: number };
+  allTime: { delivered: number; revenue: number };
+  open: { orders: number; value: number };
+  ordersByStatus: Record<OrderStatus, number>;
+  series: { date: string; orders: number; delivered: number; revenue: number }[];
+  topProducts: { itemId: string; name: string; quantity: number; revenue: number }[];
+}
+
+export type ApiErrorCode = 'invalid_input' | 'bad_credentials' | 'unauthorized' | 'storage_full';
 
 export class ApiError extends Error {
   readonly code: ApiErrorCode;
@@ -109,9 +139,7 @@ export class ApiError extends Error {
   }
 }
 
-export interface MangawyApi {
-  // Accounts
-  signUp(input: { name: string; email: string; password: string; role: 'user' | 'merchant' }): Promise<Session>;
+export interface AccountApi {
   signIn(email: string, password: string): Promise<Session>;
   signOut(): Promise<void>;
   /** The signed-in account, or null. */
@@ -121,28 +149,4 @@ export interface MangawyApi {
   // Watch / read progress of the signed-in account
   loadProgress(): Promise<ProgressData>;
   saveProgress(data: ProgressData): Promise<void>;
-
-  // Shops (merchant)
-  myShop(): Promise<Shop | null>;
-  /** Opens a shop, or resubmits a rejected one. It waits for an admin. */
-  submitShop(input: ShopInput): Promise<Shop>;
-  /** Edits a verified shop's public details (name and registration need a new review). */
-  updateShop(input: ShopInput): Promise<Shop>;
-
-  // Items (merchant of a verified shop)
-  myItems(): Promise<ShopItem[]>;
-  createItem(input: ItemInput): Promise<ShopItem>;
-  updateItem(id: string, input: ItemInput): Promise<ShopItem>;
-  deleteItem(id: string): Promise<void>;
-
-  // Public storefront (users, web and mobile)
-  shops(): Promise<Shop[]>;
-  shop(id: string): Promise<Shop>;
-  items(query?: ItemQuery): Promise<ShopItem[]>;
-  item(id: string): Promise<{ item: ShopItem; shop: Shop }>;
-
-  // Admin
-  reviewQueue(status?: ShopStatus): Promise<Shop[]>;
-  approveShop(id: string): Promise<Shop>;
-  rejectShop(id: string, reason: string): Promise<Shop>;
 }

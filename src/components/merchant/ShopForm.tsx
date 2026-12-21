@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ImagePlus, ShieldCheck, X } from 'lucide-react';
-import { ApiError, SHOP_CATEGORIES, type ShopInput } from '@/api';
+import { SHOP_CATEGORIES, type ShopInput } from '@/api';
 import { useI18n } from '@/i18n/I18nProvider';
+import { useShopError } from '@/components/shop/common';
 import { shrinkImage } from '@/lib/images';
 import { Field, TextArea, TextInput } from '@/components/ui/Field';
 import { Alert, Spinner } from '@/components/ui/Feedback';
@@ -63,6 +64,7 @@ function ImagePick({ label, value, onChange, wide }: { label: string; value?: st
  */
 export function ShopForm({ initial, submitLabel, onSubmit, editing = false }: { initial: ShopInput; submitLabel: string; onSubmit: (v: ShopInput) => Promise<void>; editing?: boolean }) {
   const { t, dir } = useI18n();
+  const errorOf = useShopError();
   const [v, setV] = useState<ShopInput>(initial);
   const [step, setStep] = useState(0);
   const [agree, setAgree] = useState(editing);
@@ -101,11 +103,12 @@ export function ShopForm({ initial, submitLabel, onSubmit, editing = false }: { 
     try {
       await onSubmit(v);
     } catch (ex) {
-      if (ex instanceof ApiError && ex.field) {
-        setError({ text: t.merchant.errors[ex.field as keyof typeof t.merchant.errors] ?? ex.message, field: ex.field });
-        setStep(fieldStep[ex.field] ?? 0);
-      } else if (ex instanceof ApiError && ex.code === 'storage_full') setError({ text: t.merchant.storageFull });
-      else setError({ text: t.common.error });
+      const problem = errorOf(ex);
+      const known = problem.field && fieldStep[problem.field] !== undefined;
+      if (known) {
+        setError({ text: t.merchant.errors[problem.field as keyof typeof t.merchant.errors], field: problem.field });
+        setStep(fieldStep[problem.field!]!);
+      } else setError({ text: ['logo', 'banner', 'images'].includes(problem.field ?? '') ? t.profile.photoError : problem.text });
     } finally {
       setBusy(false);
     }

@@ -1,11 +1,12 @@
-import { MockApi } from './mock';
+import { DB_KEY, LocalAccounts, SESSION_KEY } from './local';
 
 export * from './types';
+export { shopApi } from './shops';
 
-/** The API the website talks to. Swap for an HTTP client once the backend exists. */
-export const api = new MockApi({ storage: window.localStorage, latency: 220 });
+/** The signed-in person's profile and progress, kept in this browser. */
+export const api = new LocalAccounts(window.localStorage);
 
-// Another tab (e.g. the admin approving a shop) changed the data.
+// Another tab signed in or out, or changed the profile.
 window.addEventListener('storage', (e) => {
-  if (e.key === 'mangawy_db_v1' || e.key === 'mangawy_session') api.notifyExternalChange();
+  if (e.key === DB_KEY || e.key === SESSION_KEY) api.notifyExternalChange();
 });

@@ -1,19 +1,59 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { Camera, LogOut, Trash2 } from 'lucide-react';
-import { api } from '@/api';
+import { Link, useNavigate } from 'react-router-dom';
+import { Camera, LogOut, Store, Trash2 } from 'lucide-react';
+import { api, shopApi } from '@/api';
 import { ANIME, MANGA, animeById } from '@/data/catalog';
+import { live } from '@/api/live';
 import { levelFor, unlockedBadges } from '@/data/ranking';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession, useSignOut } from '@/lib/session';
 import { useProgress } from '@/lib/progress';
 import { shrinkImage } from '@/lib/images';
+import { useShoppingText } from '@/i18n/shopping';
+import { NeedsAccount, useShopError } from '@/components/shop/common';
 import { Avatar } from '@/components/app/Avatar';
 import { AnimeCard, SectionTitle } from '@/components/app/TitleCards';
 import { Field, TextInput } from '@/components/ui/Field';
 import { Alert, Spinner, useToast } from '@/components/ui/Feedback';
 
 const BADGES = ['👒', '⚔️', '🔥', '🌸', '🐉', '🍥', '🏴‍☠️', '🎧'];
+
+/** Any account can open a shop; an admin checks it before it appears. */
+function OpenShop() {
+  const s = useShoppingText().open;
+  const errorOf = useShopError();
+  const { account, setAccount } = useSession();
+  const navigate = useNavigate();
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const open = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await shopApi.becomeMerchant();
+      await api.setRole('merchant');
+      if (account) setAccount({ ...account, role: 'merchant' });
+      navigate('/merchant');
+    } catch (e) {
+      if (live.signedIn) setError(errorOf(e).text);
+      setAsked(true);
+      setBusy(false);
+    }
+  };
+  if (asked && !live.signedIn) return <section className="mt-10"><NeedsAccount>{null}</NeedsAccount></section>;
+  return (
+    <section className="panel mt-10 flex flex-wrap items-center gap-4 p-5">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange/15 text-orange"><Store className="h-6 w-6" /></span>
+      <div className="min-w-[12rem] flex-1">
+        <h2 className="font-extrabold">{s.title}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{s.copy}</p>
+        {error && <p className="mt-2 text-sm font-semibold text-magenta" role="alert">{error}</p>}
+      </div>
+      <button type="button" className="btn-primary" disabled={busy} onClick={() => void open()}>{busy ? <Spinner className="text-void" /> : s.button}</button>
+    </section>
+  );
+}
 
 export function Profile() {
   const { t, num, date } = useI18n();
@@ -153,6 +193,7 @@ export function Profile() {
           </ul>
         </section>
       )}
+      {account.role === 'user' && <OpenShop />}
     </div>
   );
 }

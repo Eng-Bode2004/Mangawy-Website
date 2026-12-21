@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, Heart, AtSign, MapPin, MessageCircle, Package, Phone, Search, ShoppingBag, Store } from 'lucide-react';
-import { api, SHOP_CATEGORIES, type ShopCategory } from '@/api';
+import { BadgeCheck, Heart, AtSign, MapPin, MessageCircle, Package, Phone, Search, ShoppingBag, ShoppingCart, Store } from 'lucide-react';
+import { shopApi as api, SHOP_CATEGORIES, type ShopCategory } from '@/api';
 import { animeById, mangaById } from '@/data/catalog';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useApi } from '@/hooks/useApi';
+import { OrderForm } from '@/components/shop/OrderForm';
+import { LoadError, NeedsAccount } from '@/components/shop/common';
+import { useShoppingText } from '@/i18n/shopping';
 import { ItemCard, ShopCard } from '@/components/app/ShopCards';
 import { SectionTitle } from '@/components/app/TitleCards';
 import { Empty, PageLoader, useToast } from '@/components/ui/Feedback';
@@ -43,7 +46,7 @@ export function ShopsPage() {
   const { t } = useI18n();
   const [category, setCategory] = useState<ShopCategory | undefined>();
   const [search, setSearch] = useState('');
-  const { data: shops, loading } = useApi(() => api.shops(), []);
+  const { data: shops, loading, error, reload } = useApi(() => api.shops(), []);
   const { data: items } = useApi(() => api.items({ category, search }), [category, search]);
   const { list: wish } = useWishlist();
 
@@ -64,7 +67,7 @@ export function ShopsPage() {
 
       <section className="mt-8">
         <SectionTitle kicker={t.shop.verifiedKicker} title={t.shop.shops} />
-        {loading ? <PageLoader /> : shops?.length ? (
+        {loading ? <PageLoader /> : error && !shops ? <LoadError retry={reload} /> : shops?.length ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{shops.map((s) => <ShopCard key={s.id} shop={s} />)}</div>
         ) : (
           <Empty icon={<Store />} title={t.shop.noShops} />
@@ -114,7 +117,7 @@ export function ShopPage() {
       <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         <p className="text-lg leading-relaxed">{shop.description}</p>
         <div className="panel space-y-2 p-5 text-sm">
-          <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-plasma" /> {shop.address}, {shop.city}</p>
+          <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-plasma" /> {[shop.address, shop.city].filter(Boolean).join(', ')}</p>
           <p className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-mint" /> {t.shop.verifiedSince(date(shop.reviewedAt ?? shop.createdAt))}</p>
           <div className="flex flex-wrap gap-1.5 pt-2">{shop.categories.map((c) => <span key={c} className="chip text-xs">{t.categories[c]}</span>)}</div>
         </div>
@@ -145,6 +148,8 @@ export function ItemPage() {
   const { data, loading, error } = useApi(() => api.item(id), [id]);
   const { list, toggle } = useWishlist();
   const [image, setImage] = useState(0);
+  const [ordering, setOrdering] = useState(false);
+  const s = useShoppingText();
   if (loading) return <PageLoader />;
   if (error || !data) return <Empty icon={<Package />} title={t.common.notFound} action={<Link to="/app/shops" className="btn-ghost">{t.common.back}</Link>} />;
   const { item, shop } = data;
@@ -182,10 +187,12 @@ export function ItemPage() {
           </div>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
+          {!ordering && item.stock > 0 && <button type="button" onClick={() => setOrdering(true)} className="btn-primary"><ShoppingCart className="h-4 w-4" /> {s.order.now}</button>}
           <button type="button" onClick={() => toast(toggle(item.id) ? t.shop.saved : t.shop.unsaved)} className="btn-ghost">
             <Heart className={`h-4 w-4 ${saved ? 'fill-magenta text-magenta' : ''}`} /> {saved ? t.shop.inWishlist : t.shop.addWishlist}
           </button>
         </div>
+        {ordering && <div className="mt-6"><NeedsAccount><OrderForm item={item} /></NeedsAccount></div>}
         <Link to={`/app/shops/${shop.id}`} className="panel mt-8 flex items-center gap-4 p-4 hover:border-orange/40">
           <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-deep">{shop.logo ? <img src={shop.logo} alt="" className="h-full w-full object-contain p-1" /> : '🏪'}</div>
           <div className="flex-1">
@@ -194,7 +201,7 @@ export function ItemPage() {
           </div>
         </Link>
         <div className="mt-4">
-          <p className="mb-2 text-sm text-ink-muted">{t.shop.orderNote}</p>
+          <p className="mb-2 text-sm text-ink-muted">{s.order.questions}</p>
           <ContactButtons phone={shop.phone} instagram={shop.instagram} />
         </div>
       </div>

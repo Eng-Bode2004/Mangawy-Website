@@ -1,27 +1,16 @@
-// One sign-in for the whole website. Accounts live on the real Mangawy server
-// (the same ones the app uses), so signing in here also signs in streaming.
-// The website's browser-only accounts (shops, demo samples) still work: they are
-// tried when the real server does not know the email and password.
-import { api, type Account, type Session } from '@/api';
+// One sign-in for the whole website. Accounts live on the Mangawy server (the
+// same ones the app uses); the browser keeps a copy with the photo, badge and
+// watch / read progress.
+import { api, type Role, type Session } from '@/api';
 import { live, LiveError } from '@/api/live';
-import { SEED_ACCOUNTS } from '@/api/seed';
 import { welcomeNext } from '@/lib/session';
 
 export type SignInResult = { session: Session } | { twoFactor: string };
 
-const linkLocal = (email: string, password: string, name: string) => api.linkLiveAccount({ email, password, name });
+const linkLocal = (email: string, password: string, name: string) => api.linkLiveAccount({ email, password, name, role: live.role });
 const liveName = () => live.me?.profile?.displayName || live.me?.user.username || '';
 
 const wrongPassword = (e: unknown) => e instanceof LiveError && e.code === 'INVALID_CREDENTIALS';
-
-/**
- * Accounts that exist only in this browser: shop owners and the demo samples.
- * Every other otaku account belongs to the real server; what the browser keeps
- * is a copy, which can outlive the account (an admin deleted it) or its
- * password. A copy never signs anyone in against the server's answer, and is
- * never registered there again.
- */
-const browserOnly = (a: Account) => a.role !== 'user' || Object.values(SEED_ACCOUNTS).some((d) => d.email === a.email);
 
 /** The streaming sign-in on watch pages. */
 export const signInForStreaming = (email: string, password: string) => live.signIn(email, password);
@@ -36,15 +25,25 @@ export async function signInEverywhere(email: string, password: string): Promise
     liveError = e;
   }
   if (wrongPassword(liveError)) {
+    // Shop owners used to exist only in this browser: move them to the server.
+    // No other copy is ever registered again: it can outlive the account (an
+    // admin deleted it) or its password.
     const copy = await api.checkPassword(email, password);
-    if (copy && !browserOnly(copy)) throw liveError;
+    if (!copy || copy.onServer || copy.account.role !== 'merchant') throw liveError;
+    try {
+      await registerLive(copy.account.name, email, password, 'MERCHANT');
+    } catch (e) {
+      // The email belongs to an account with another password.
+      throw e instanceof LiveError && e.code === 'CONFLICT' ? liveError : e;
+    }
+    return { session: await linkLocal(email, password, copy.account.name) };
   }
+  // The server is down: open the browser's copy, so reading still works.
+  if (liveError instanceof LiveError && liveError.code !== 'NETWORK') throw liveError;
   try {
     return { session: await api.signIn(email, password) };
-  } catch (local) {
-    // "Wrong email or password" from both, or the server is down: the local answer is the clearer one.
-    const plain = !(liveError instanceof LiveError) || liveError.code === 'INVALID_CREDENTIALS' || liveError.code === 'NETWORK';
-    throw plain ? local : liveError;
+  } catch {
+    throw liveError;
   }
 }
 
@@ -55,7 +54,7 @@ export async function finishTwoFactor(challenge: string, code: string, email: st
 
 // Google accounts have no password: the website's local profile gets a random one it never asks for.
 const randomSecret = () => `${crypto.randomUUID()}${crypto.randomUUID()}`;
-const liveEmail = () => live.me?.user.email ?? `${live.me?.user.username ?? 'otaku'}@google.mangawy`;
+const liveEmail = () => live.email ?? '';
 
 /** Signs up or logs in with Google. `profileNeeded` sends a new otaku to the profile questions. */
 export async function signInWithGoogle(idToken: string, language: string): Promise<{ twoFactor: string } | { session: Session; profileNeeded: boolean }> {
@@ -78,20 +77,20 @@ function usernameFrom(name: string, email: string) {
   return base.length >= 3 ? base : `otaku_${base}`.slice(0, 24);
 }
 
-/** Creates the real account (picking a free username from the name), then the local profile. */
-export async function signUpEverywhere(name: string, email: string, password: string): Promise<Session> {
-  await registerLive(name, email, password);
-  welcomeNext.set(); // profile questions next
+/** Creates the account on the server (an otaku or a shop owner), then the local profile. */
+export async function signUpEverywhere(name: string, email: string, password: string, role: Role = 'user'): Promise<Session> {
+  await registerLive(name, email, password, role === 'merchant' ? 'MERCHANT' : 'USER');
+  if (role === 'user') welcomeNext.set(); // profile questions next
   return linkLocal(email, password, name);
 }
 
 /** Registers on the real server, picking a free username from the name. */
-async function registerLive(name: string, email: string, password: string) {
+async function registerLive(name: string, email: string, password: string, accountType: 'USER' | 'MERCHANT') {
   const base = usernameFrom(name, email);
   for (let attempt = 0; ; attempt++) {
     const username = attempt === 0 ? base : `${base}_${Math.floor(1000 + Math.random() * 9000)}`;
     try {
-      await live.register(username, email, password);
+      await live.register(username, email, password, accountType, name.trim().slice(0, 50) || undefined);
       break;
     } catch (e) {
       if (attempt < 4 && e instanceof LiveError && e.code === 'CONFLICT' && e.field === 'username') continue;

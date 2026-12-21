@@ -1,21 +1,17 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, House, KeyRound, Store, UserRound } from 'lucide-react';
-import { api, ApiError, type Session } from '@/api';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, House, Store, UserRound } from 'lucide-react';
+import { ApiError, type Session } from '@/api';
 import { live, LiveError } from '@/api/live';
 import { finishGoogleTwoFactor, finishTwoFactor, signInEverywhere, signInWithGoogle, signUpEverywhere } from '@/lib/accountAuth';
 import { GoogleButton, googleEnabled } from '@/components/auth/GoogleButton';
 import { useStreamText } from '@/i18n/stream';
-import { SEED_ACCOUNTS } from '@/api/seed';
 import { useI18n } from '@/i18n/I18nProvider';
 import { homeFor, useSession } from '@/lib/session';
 import { Logo } from '@/components/ui/Logo';
 import { LangToggle } from '@/components/ui/LangToggle';
 import { Field, TextInput } from '@/components/ui/Field';
 import { Alert, Spinner } from '@/components/ui/Feedback';
-
-/** The browser-only mock backend has test accounts; hide this once the real backend is live. */
-const SHOW_DEMO_ACCOUNTS = true;
 
 function AuthLayout({ art, children }: { art: string; children: ReactNode }) {
   const { t, dir } = useI18n();
@@ -70,7 +66,6 @@ function useErrorText() {
     }
     if (e instanceof ApiError) {
       const byField: Record<string, string> = { name: t.auth.errName, email: t.auth.errEmail, password: t.auth.errPassword };
-      if (e.code === 'email_taken') return { text: t.auth.errTaken, field: 'email' };
       if (e.code === 'bad_credentials') return { text: t.auth.errCredentials };
       if (e.code === 'invalid_input' && e.field) return { text: byField[e.field] ?? t.common.error, field: e.field };
     }
@@ -200,21 +195,6 @@ export function LoginPage() {
         {t.auth.noAccount}{' '}
         <Link to="/signup" className="font-bold text-plasma hover:underline">{t.auth.signupLink}</Link>
       </p>
-      {SHOW_DEMO_ACCOUNTS && (
-        <div className="mt-8 rounded-2xl border border-dashed border-edge p-4">
-          <p className="flex items-center gap-2 font-hud text-[11px] uppercase tracking-[0.18em] text-ink-dim">
-            <KeyRound className="h-3.5 w-3.5" /> {t.auth.demoTitle}
-          </p>
-          <p className="mt-1 text-xs text-ink-dim">{t.auth.demoNote}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(['reader', 'shop', 'pending', 'admin'] as const).map((k) => (
-              <button key={k} type="button" className="chip text-xs" onClick={() => { setEmail(SEED_ACCOUNTS[k].email); setPassword(SEED_ACCOUNTS[k].password); }}>
-                {t.auth.demo[k]}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </AuthLayout>
   );
 }
@@ -242,13 +222,15 @@ export function SignupPage() {
     setBusy(true);
     setError(undefined);
     try {
-      // Otaku accounts are real Mangawy accounts (the same as in the app); shop accounts stay on the website for now.
-      const s = role === 'user' ? await signUpEverywhere(name, email, password) : await api.signUp({ name, email, password, role });
+      if (name.trim().length < 2) throw new ApiError('invalid_input', 'name', 'name');
+      const s = await signUpEverywhere(name.trim(), email, password, role);
       // An otaku answers the profile questions next (country, language, birthday, gender), as in the app.
       navigate(role === 'user' ? '/welcome' : homeFor(s.account), { replace: true });
       setAccount(s.account);
     } catch (err) {
-      setError(errorText(err));
+      const problem = errorText(err);
+      // The same person can sell too: they log in and open the shop from their profile.
+      setError(role === 'merchant' && problem.text === t.auth.errTaken ? { ...problem, text: t.auth.errTakenShop } : problem);
     } finally {
       setBusy(false);
     }

@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { api, ApiError, SHOP_CATEGORIES, type ItemInput, type Shop, type ShopItem } from '@/api';
+import { api, shopApi, SHOP_CATEGORIES, type ItemInput, type Shop, type ShopItem } from '@/api';
 import { ANIME, MANGA } from '@/data/catalog';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession, useSignOut } from '@/lib/session';
@@ -28,6 +28,10 @@ import { Logo } from '@/components/ui/Logo';
 import { LangToggle } from '@/components/ui/LangToggle';
 import { Field, TextArea, TextInput } from '@/components/ui/Field';
 import { Alert, Empty, PageLoader, Spinner, useToast } from '@/components/ui/Feedback';
+import { LoadError, NeedsAccount, useShopError } from '@/components/shop/common';
+import { OrdersPanel } from '@/components/merchant/OrdersPanel';
+import { SalesPanel } from '@/components/merchant/SalesPanel';
+import { useShoppingText } from '@/i18n/shopping';
 import { ItemCard } from '@/components/app/ShopCards';
 import { ShopForm, emptyShop } from '@/components/merchant/ShopForm';
 
@@ -55,7 +59,7 @@ export function MerchantShell() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
-        <Outlet />
+        <NeedsAccount><Outlet /></NeedsAccount>
       </main>
     </div>
   );
@@ -87,10 +91,13 @@ export function MerchantHome() {
   const { t } = useI18n();
   const { account } = useSession();
   const toast = useToast();
-  const { data: shop, loading } = useApi(() => api.myShop(), []);
+  const s = useShoppingText();
+  // Checks now and then for the admin's answer.
+  const { data: shop, loading, error, reload } = useApi(() => shopApi.myShop(), [], 30_000);
   const [fixing, setFixing] = useState(false);
 
   if (loading) return <PageLoader />;
+  if (shop === undefined) return error ? <LoadError retry={reload} /> : null;
 
   if (!shop) {
     return (
@@ -99,7 +106,8 @@ export function MerchantHome() {
         <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{t.merchant.openTitle(account?.name.split(' ')[0] ?? '')}</h1>
         <p className="mt-2 text-ink-muted">{t.merchant.openCopy}</p>
         <div className="panel mt-8 p-6 sm:p-8">
-          <ShopForm initial={emptyShop()} submitLabel={t.merchant.submit} onSubmit={async (v) => { await api.submitShop(v); toast(t.merchant.submitted); }} />
+          {/* A shop this browser kept from before shops moved to the server is filled in. */}
+          <ShopForm initial={(account && api.oldShop(account.id)) ?? emptyShop()} submitLabel={t.merchant.submit} onSubmit={async (v) => { await shopApi.submitShop(v); toast(t.merchant.submitted); }} />
         </div>
       </div>
     );
@@ -140,9 +148,29 @@ export function MerchantHome() {
         </div>
         {fixing && (
           <div className="panel mt-6 p-6 sm:p-8">
-            <ShopForm initial={shop} submitLabel={t.merchant.resubmit} onSubmit={async (v) => { await api.submitShop(v); setFixing(false); toast(t.merchant.submitted); }} />
+            <ShopForm initial={shop} submitLabel={t.merchant.resubmit} onSubmit={async (v) => { await shopApi.submitShop(v); setFixing(false); toast(t.merchant.submitted); }} />
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (shop.status === 'suspended') {
+    return (
+      <div>
+        <div className="panel border-magenta/40 p-6">
+          <div className="flex items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-magenta/15 text-magenta"><AlertTriangle className="h-6 w-6" /></span>
+            <div>
+              <h1 className="font-display text-2xl font-black">{s.shop.suspendedTitle}</h1>
+              <p className="mt-2 text-ink-muted">{s.shop.suspendedCopy}</p>
+              <p className="mt-3 rounded-xl border border-magenta/30 bg-magenta/10 p-3 font-semibold text-ink">“{shop.rejectionReason}”</p>
+              <p className="mt-3 text-ink-muted">{s.shop.suspendedOrders}</p>
+            </div>
+          </div>
+        </div>
+        <OrdersPanel />
+        <SalesPanel />
       </div>
     );
   }
@@ -175,19 +203,28 @@ function Dashboard({ shop }: { shop: Shop }) {
   const { t, num, money } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
-  const { data: items, loading } = useApi(() => api.myItems(), []);
+  const errorOf = useShopError();
+  const { data: items, loading, error, reload } = useApi(() => shopApi.myItems(), []);
   const live = items?.filter((i) => i.active) ?? [];
   const low = items?.filter((i) => i.active && i.stock <= 3) ?? [];
   const value = live.reduce((s, i) => s + i.price * i.stock, 0);
 
   const toggle = async (item: ShopItem) => {
-    await api.updateItem(item.id, { ...item, active: !item.active });
-    toast(item.active ? t.merchant.hidden : t.merchant.shown);
+    try {
+      await shopApi.updateItem(item.id, { ...item, active: !item.active });
+      toast(item.active ? t.merchant.hidden : t.merchant.shown);
+    } catch (e) {
+      toast(errorOf(e).text);
+    }
   };
   const remove = async (item: ShopItem) => {
     if (!window.confirm(t.merchant.confirmDelete(item.name))) return;
-    await api.deleteItem(item.id);
-    toast(t.merchant.deleted);
+    try {
+      await shopApi.deleteItem(item.id);
+      toast(t.merchant.deleted);
+    } catch (e) {
+      toast(errorOf(e).text);
+    }
   };
 
   return (
@@ -214,9 +251,12 @@ function Dashboard({ shop }: { shop: Shop }) {
       </div>
       <p className="mt-4 flex items-center gap-2 text-sm text-ink-muted"><Eye className="h-4 w-4 text-cyan" /> {t.merchant.whereShown}</p>
 
+      <OrdersPanel />
+      <SalesPanel />
+
       <section className="mt-8">
         <h2 className="font-display text-xl font-black">{t.merchant.items}</h2>
-        {loading ? <PageLoader /> : items?.length ? (
+        {loading ? <PageLoader /> : error && !items ? <LoadError retry={reload} /> : items?.length ? (
           <ul className="mt-4 space-y-2">
             {items.map((i) => (
               <li key={i.id} className={`panel flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap sm:gap-4 ${i.active ? '' : 'opacity-60'}`}>
@@ -249,8 +289,8 @@ export function ItemEditor() {
   const { t } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
-  const { data: items, loading } = useApi(() => api.myItems(), []);
-  const { data: shop } = useApi(() => api.myShop(), []);
+  const { data: items, loading } = useApi(() => shopApi.myItems(), []);
+  const { data: shop } = useApi(() => shopApi.myShop(), []);
   const existing = id ? items?.find((i) => i.id === id) : undefined;
   if (loading) return <PageLoader />;
   if (id && !existing) return <Empty title={t.common.notFound} action={<Link to="/merchant" className="btn-ghost">{t.common.back}</Link>} />;
@@ -261,8 +301,8 @@ export function ItemEditor() {
       initial={existing ?? emptyItem()}
       title={existing ? t.merchant.editItem : t.merchant.newItem}
       onSave={async (v) => {
-        if (existing) await api.updateItem(existing.id, v);
-        else await api.createItem(v);
+        if (existing) await shopApi.updateItem(existing.id, v);
+        else await shopApi.createItem(v);
         toast(existing ? t.merchant.itemSaved : t.merchant.itemAdded);
         navigate('/merchant');
       }}
@@ -272,6 +312,7 @@ export function ItemEditor() {
 
 function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: string; onSave: (v: ItemInput) => Promise<void> }) {
   const { t } = useI18n();
+  const errorOf = useShopError();
   const [v, setV] = useState<ItemInput>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field?: string }>();
@@ -295,9 +336,9 @@ function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: strin
     try {
       await onSave(v);
     } catch (ex) {
-      if (ex instanceof ApiError && ex.field) setError({ text: t.merchant.itemErrors[ex.field as keyof typeof t.merchant.itemErrors] ?? ex.message, field: ex.field });
-      else if (ex instanceof ApiError && ex.code === 'storage_full') setError({ text: t.merchant.storageFull });
-      else setError({ text: t.common.error });
+      const problem = errorOf(ex);
+      const known = t.merchant.itemErrors[problem.field as keyof typeof t.merchant.itemErrors];
+      setError(known ? { text: known, field: problem.field } : { text: problem.text });
     } finally {
       setBusy(false);
     }
@@ -378,7 +419,7 @@ export function ShopSettings() {
   const { t } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
-  const { data: shop, loading } = useApi(() => api.myShop(), []);
+  const { data: shop, loading } = useApi(() => shopApi.myShop(), []);
   if (loading) return <PageLoader />;
   if (!shop || shop.status !== 'verified') {
     return <Empty icon={<Store />} title={t.merchant.notVerified} action={<Link to="/merchant" className="btn-ghost">{t.common.back}</Link>} />;
@@ -392,7 +433,7 @@ export function ShopSettings() {
           initial={shop}
           submitLabel={t.common.save}
           onSubmit={async (v) => {
-            const updated = await api.updateShop(v);
+            const updated = await shopApi.updateShop(v);
             toast(updated.status === 'pending' ? t.merchant.backToReview : t.merchant.shopSaved);
             navigate('/merchant');
           }}

@@ -1,7 +1,7 @@
 // Licensed streaming pages, backed by the real Mangawy API:
 // /app/title/:animeId (title page) and /app/title/:animeId/:episodeId (player).
 // The catalogue pages (Series, Movies, Discover) are in Titles.tsx.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, Lock, Play, Tv } from 'lucide-react';
 import {
@@ -17,6 +17,7 @@ import {
   type PlaybackInfo,
   type TitleProgress,
 } from '@/api/live';
+import { useLive } from '@/hooks/useLive';
 import { useI18n } from '@/i18n/I18nProvider';
 import { signInForStreaming } from '@/lib/accountAuth';
 import { useSession } from '@/lib/session';
@@ -25,14 +26,6 @@ import { Alert, Empty, PageLoader, Spinner } from '@/components/ui/Feedback';
 import { useTitlesText } from '@/i18n/titles';
 import { Poster } from './Titles';
 import { VideoPlayer } from '@/components/player/VideoPlayer';
-
-function useLive() {
-  useEffect(() => void live.restore(), []);
-  return useSyncExternalStore(
-      (l) => live.subscribe(l),
-      () => (live.ready === undefined ? 'loading' : live.me ? `in:${live.me.user.id}` : 'out'),
-  );
-}
 
 // ── Streaming account ────────────────────────────────────────────────────
 

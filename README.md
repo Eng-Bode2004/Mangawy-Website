@@ -2,7 +2,7 @@
 
 The Mangawy website: a game-style landing page with a scroll-driven film, sign-up as
 a **fan (Otaku)** or a **shop owner (Merchant)**, the mobile app's features for fans,
-a merchant console, and shop verification for admins.
+and a merchant console for selling products.
 
 React 19 · TypeScript · Vite · Tailwind · GSAP ScrollTrigger · Lenis. Arabic (RTL)
 and English.
@@ -39,22 +39,14 @@ cuts the shots that show Loopvember's own calendar, logo and web address
 | Who | Gets |
 | --- | --- |
 | Otaku (`user`) | `/app`: home, manga + reader, anime + player, discover, history, arena (levels, weekly quests, seasonal event, leaderboard, trivia), chats, shops, profile |
-| Merchant | everything above, plus `/merchant`: open a shop → wait for review → upload items |
-| Admin | `/admin`: approve or reject shops |
+| Merchant | everything above, plus `/merchant`: open a shop → wait for review → add products → handle orders and see sales |
 
-A merchant's shop starts as **pending**. Once an admin approves it, the merchant can
-add items (photos, price, stock, category, linked anime/manga). Active items of
-verified shops show under **Shops**, on the shop's page, and on the linked anime or
-manga page.
+Shops, products and orders are on the Mangawy backend (`docs/API.md`). A new shop
+starts as **pending** until an admin approves it in the Admin Dashboard (**Shops**).
+Then the owner can add products (photos, price, stock, category, linked
+anime/manga), which show under **Shops**, on the shop's page and on the linked
+manga's page. Customers order on the website and pay the shop in cash on delivery;
+an order counts as a sale once the shop marks it as delivered.
 
-### No backend yet
-
-`src/api/mock.ts` stands in for the backend and keeps data in this browser's
-localStorage, so **items do not reach the mobile app yet**. `docs/API.md` lists the
-endpoints the backend needs; then swap `MockApi` for an HTTP client in
-`src/api/index.ts`.
-
-Test accounts for the mock live in `src/api/seed.ts` (reader, verified shop, shop in
-review, admin). The login page shows one-click buttons for them while
-`SHOW_DEMO_ACCOUNTS` in `src/pages/Auth.tsx` is on. Turn it off when the real backend
-is in place.
+Any account can open a shop from its profile. The browser keeps only the profile
+look and the reading progress (`src/api/local.ts`).

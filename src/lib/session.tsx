@@ -26,6 +26,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return api.subscribe(() => void refresh());
   }, [refresh]);
 
+  // The server knows what kind of account this is (an otaku may have opened a shop on another device).
+  useEffect(() => {
+    void live.restore();
+    const off = live.subscribe(() => {
+      void api.session().then((s) => {
+        if (s && live.email === s.account.email && live.role !== s.account.role) return api.setRole(live.role);
+      });
+    });
+    return () => void off();
+  }, []);
+
   const signOut = useCallback(async () => {
     await Promise.all([api.signOut(), live.signOut()]);
     setAccount(null);
@@ -65,4 +76,4 @@ export const welcomeNext = {
 };
 
 /** Where each kind of account lands after signing in. */
-export const homeFor = (a: Account) => (a.role === 'admin' ? '/admin' : a.role === 'merchant' ? '/merchant' : '/app');
+export const homeFor = (a: Account) => (a.role === 'merchant' ? '/merchant' : '/app');

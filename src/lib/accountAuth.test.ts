@@ -9,8 +9,10 @@ class MemoryStorage {
   removeItem = (k: string) => void this.m.delete(k);
 }
 
-/** The server's accounts: email → password. */
+/** The server's accounts: email → password, and the shop owners among them. */
 let server: Map<string, string>;
+let merchants: Set<string>;
+let down: boolean;
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 async function load() {
@@ -20,13 +22,17 @@ async function load() {
 
 beforeEach(() => {
   server = new Map();
+  merchants = new Set();
+  down = false;
   const localStorage = new MemoryStorage();
   vi.stubGlobal('localStorage', localStorage);
   vi.stubGlobal('window', { localStorage, addEventListener: () => undefined });
   vi.stubGlobal('sessionStorage', new MemoryStorage());
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    const { email, password } = JSON.parse((init.body as string) ?? '{}');
-    const tokens = { accessToken: 'a', refreshToken: 'r', me: { user: { id: email, username: 'neo', email, accountStatus: 'ACTIVE' }, roles: ['USER'] } };
+    if (down) throw new TypeError('offline');
+    const { email, password, accountType } = JSON.parse((init.body as string) ?? '{}');
+    if (url.endsWith('/auth/register') && accountType === 'MERCHANT' && !server.has(email)) merchants.add(email);
+    const tokens = { accessToken: 'a', refreshToken: 'r', me: { user: { id: email, username: 'neo', email, accountStatus: 'ACTIVE' }, roles: merchants.has(email) ? ['MERCHANT', 'USER'] : ['USER'] } };
     if (url.endsWith('/auth/register')) {
       if (server.has(email)) return reply(409, { error: { code: 'CONFLICT', message: 'taken', field: 'email' } });
       server.set(email, password);
@@ -60,17 +66,80 @@ describe('an account an admin deleted', () => {
     await auth.signUpEverywhere('Neo', EMAIL, 'old-password-1');
     await Promise.all([api.signOut(), live.signOut()]);
     server.delete(EMAIL);
-    expect((await api.signUp({ name: 'Neo', email: EMAIL, password: 'new-password-2', role: 'merchant' })).account.role).toBe('merchant');
-    // A shop account lives on the website only: it signs in without the server.
+    expect((await auth.signUpEverywhere('Neo', EMAIL, 'new-password-2', 'merchant')).account.role).toBe('merchant');
+    await Promise.all([api.signOut(), live.signOut()]);
     expect(await auth.signInEverywhere(EMAIL, 'new-password-2')).toMatchObject({ session: { account: { role: 'merchant' } } });
+  });
+
+  it('stays deleted when it was a shop owner', async () => {
+    const { auth, api, live } = await load();
+    await auth.signUpEverywhere('Neo', EMAIL, 'old-password-1', 'merchant');
+    await Promise.all([api.signOut(), live.signOut()]);
+    server.delete(EMAIL);
+    await expect(auth.signInEverywhere(EMAIL, 'old-password-1')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(server.has(EMAIL)).toBe(false);
+  });
+});
+
+/** A shop owner from before accounts moved to the server. */
+async function oldMerchant() {
+  const { hashPassword, DB_KEY } = await import('@/api/local');
+  const shop = { ownerId: 'old-1', name: 'Neon Figures', categories: ['figures'] };
+  localStorage.setItem(DB_KEY, JSON.stringify({
+    version: 1,
+    accounts: { 'old-1': { account: { id: 'old-1', role: 'merchant', name: 'Neo', email: EMAIL, createdAt: 1 }, salt: 's', passwordHash: await hashPassword('old-password-1', 's') } },
+    sessions: {}, progress: {}, shops: { x: shop }, items: { i: { name: 'Zoro' } },
+  }));
+  return DB_KEY;
+}
+
+describe('a shop owner who existed only in this browser', () => {
+  it('moves to the server at the next log-in, keeping the shop details', async () => {
+    const { auth, api } = await load();
+    const key = await oldMerchant();
+    expect(await auth.signInEverywhere(EMAIL, 'old-password-1')).toMatchObject({ session: { account: { id: 'old-1', role: 'merchant' } } });
+    expect(server.get(EMAIL)).toBe('old-password-1');
+    expect(api.oldShop('old-1')).toMatchObject({ name: 'Neon Figures' });
+    expect(JSON.parse(localStorage.getItem(key)!).items.i.name).toBe('Zoro');
+  });
+
+  it('is refused with a wrong password, or when the email has another account', async () => {
+    const { auth } = await load();
+    await oldMerchant();
+    await expect(auth.signInEverywhere(EMAIL, 'wrong-password')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(server.size).toBe(0);
+    server.set(EMAIL, 'someone-elses');
+    await expect(auth.signInEverywhere(EMAIL, 'old-password-1')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(server.get(EMAIL)).toBe('someone-elses');
   });
 });
 
 describe('signing in', () => {
-  it('the demo accounts work and are not created on the server', async () => {
-    const { auth } = await load();
-    const { SEED_ACCOUNTS } = await import('@/api/seed');
-    expect(await auth.signInEverywhere(SEED_ACCOUNTS.reader.email, SEED_ACCOUNTS.reader.password)).toMatchObject({ session: { account: { role: 'user' } } });
+  it('opens the browser copy while the server is down', async () => {
+    const { auth, api } = await load();
+    await auth.signUpEverywhere('Neo', EMAIL, 'old-password-1');
+    await api.signOut();
+    down = true;
+    expect(await auth.signInEverywhere(EMAIL, 'old-password-1')).toMatchObject({ session: { account: { email: EMAIL } } });
+    await expect(auth.signInEverywhere(EMAIL, 'wrong-password')).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+
+  it('an otaku who opened a shop elsewhere becomes a shop owner here', async () => {
+    const { auth, api } = await load();
+    await auth.signUpEverywhere('Neo', EMAIL, 'old-password-1');
+    merchants.add(EMAIL);
+    await auth.signInEverywhere(EMAIL, 'old-password-1');
+    expect((await api.session())!.account.role).toBe('merchant');
+  });
+
+  it('the old test accounts are gone', async () => {
+    const { auth, api } = await load();
+    const { hashPassword, DB_KEY, SESSION_KEY } = await import('@/api/local');
+    const email = 'admin@mangawy.test';
+    localStorage.setItem(DB_KEY, JSON.stringify({ version: 1, accounts: { a: { account: { id: 'a', role: 'merchant', name: 'Demo', email, createdAt: 1 }, salt: 's', passwordHash: await hashPassword('demo-password', 's') } }, sessions: { t: 'a' }, progress: {} }));
+    localStorage.setItem(SESSION_KEY, 't');
+    expect(await api.session()).toBeNull();
+    await expect(auth.signInEverywhere(email, 'demo-password')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(server.size).toBe(0);
   });
 });

@@ -1,10 +1,11 @@
 // Watch and reading history. Watching comes from the live API (every episode
 // opened, embedded partner players included); reading from the local manga reader.
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Clock3, History as HistoryIcon, Play, RotateCcw, Tv } from 'lucide-react';
-import { live, progressApi, type HistoryItem } from '@/api/live';
+import { progressApi, type HistoryItem } from '@/api/live';
 import { mangaById } from '@/data/catalog';
+import { useLive } from '@/hooks/useLive';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
 import { clock } from '@/i18n/stream';
@@ -14,17 +15,9 @@ import { Cover } from '@/components/ui/Cover';
 
 type Filter = 'all' | 'inProgress' | 'finished';
 
-function useSignedIn() {
-  useEffect(() => void live.restore(), []);
-  return useSyncExternalStore(
-    (l) => live.subscribe(l),
-    () => (live.ready === undefined ? 'loading' : live.me ? `in:${live.me.user.id}` : 'out'),
-  );
-}
-
 /** Watched episodes, newest first; the older "continue" list if the server has no history yet. */
 export function useWatchHistory() {
-  const state = useSignedIn();
+  const state = useLive();
   const [items, setItems] = useState<HistoryItem[] | null>(null);
   useEffect(() => {
     if (state === 'loading') return;

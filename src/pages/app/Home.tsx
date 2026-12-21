@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookText, Building2, ImageUp, Info, Mic, Play, Sparkles, Star, Trophy, UserRound, Zap } from 'lucide-react';
-import { api } from '@/api';
+import { shopApi } from '@/api';
 import { catalogApi, type AnimeCard, type AnimeDetails } from '@/api/live';
 import { ANIME, MANGA } from '@/data/catalog';
 import { WEEKLY_CHALLENGES, challengeProgress, levelFor } from '@/data/ranking';
@@ -262,8 +262,8 @@ function GenreExplorer() {
 export default function Home() {
   const { t, dir } = useI18n();
   const tt = useTitlesText();
-  const { data: items } = useApi(() => api.items(), []);
-  const { data: shops } = useApi(() => api.shops(), []);
+  const { data: items } = useApi(() => shopApi.items(), []);
+  const { data: shops } = useApi(() => shopApi.shops(), []);
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
 
   return (

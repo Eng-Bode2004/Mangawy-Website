@@ -31,8 +31,7 @@ export interface Dict {
     showPassword: S; hidePassword: S; noAccount: S; signupLink: S; haveAccount: S; loginLink: S;
     signupKicker: S; chooseCopy: S; changeClass: S; signupUserTitle: S; signupUserCopy: S; signupMerchantTitle: S; signupMerchantCopy: S;
     signupButton: S; signupMerchantButton: S;
-    errName: S; errEmail: S; errPassword: S; errTaken: S; errCredentials: S;
-    demoTitle: S; demoNote: S; demo: { reader: S; shop: S; pending: S; admin: S };
+    errName: S; errEmail: S; errPassword: S; errTaken: S; errTakenShop: S; errCredentials: S;
     forgot: {
       link: S; kicker: S; title: S; copy: S; send: S; codeTitle: S; codeCopy: (email: string) => S; code: S; verify: S; resend: S;
       newTitle: S; newCopy: S; newPassword: S; confirm: S; save: S; mismatch: S; badCode: S; linkExpired: S; done: S; back: S; changeEmail: S;
@@ -47,7 +46,7 @@ export interface Dict {
     };
   };
   app: {
-    nav: { home: S; manga: S; anime: S; discover: S; community: S; shops: S; history: S; profile: S; myShop: S; admin: S; more: S };
+    nav: { home: S; manga: S; anime: S; discover: S; community: S; shops: S; history: S; profile: S; myShop: S; more: S };
     level: S; signOut: S; new: S; yourRating: S; episodeN: (n: number) => S; minutesLeft: F1;
   };
   ranks: Record<RankTier, S>;
@@ -84,7 +83,7 @@ export interface Dict {
   };
   shop: {
     kicker: S; title: S; copy: S; search: S; verifiedKicker: S; shops: S; items: S; noShops: S; noItems: S; verified: S; verifiedSince: F1;
-    soldOut: S; lowStock: S; inStock: F1; forThis: F1; whatsapp: S; call: S; addWishlist: S; inWishlist: S; saved: S; unsaved: S; orderNote: S;
+    soldOut: S; lowStock: S; inStock: F1; forThis: F1; whatsapp: S; call: S; addWishlist: S; inWishlist: S; saved: S; unsaved: S;
   };
   profile: {
     changePhoto: S; removePhoto: S; photoSaved: S; photoRemoved: S; photoError: S; noStatus: S; joined: F1;
@@ -97,7 +96,7 @@ export interface Dict {
     fields: { name: S; tagline: S; categories: S; logo: S; banner: S; description: S; city: S; address: S; phone: S; instagram: S; registration: S };
     hints: { tagline: S; description: S; registration: S };
     errors: { name: S; categories: S; description: S; city: S; phone: S; registration: S };
-    reviewNote: S; reviewOnChange: S; agree: S; submit: S; resubmit: S; submitted: S; storageFull: S;
+    reviewNote: S; reviewOnChange: S; agree: S; submit: S; resubmit: S; submitted: S;
     openKicker: S; openTitle: F1; openCopy: S;
     pendingKicker: S; pendingTitle: F1; pendingCopy: S;
     timeline: { submitted: S; review: S; verified: S; items: S; inProgress: S };
@@ -110,11 +109,6 @@ export interface Dict {
     itemFields: { images: S; name: S; description: S; price: S; stock: S; category: S; anime: S; manga: S; linkHint: S; active: S };
     itemErrors: { name: S; price: S; stock: S; category: S; images: S };
     shopSaved: S; backToReview: S;
-  };
-  admin: {
-    console: S; title: S; copy: S; filters: { pending: S; verified: S; rejected: S; all: S }; allDone: S;
-    owner: S; submitted: S; reason: S; approve: S; reject: S; revoke: S; open: S; approved: F1; rejected: S;
-    reasonLabel: S; presets: S[]; sendReject: S;
   };
 }
 
@@ -208,7 +202,7 @@ export const en: Dict = {
     haveAccount: 'Already have an account?',
     loginLink: 'Log in',
     signupKicker: 'New game',
-    chooseCopy: 'How do you want to play? You can’t change this later, but merchants can browse everything too.',
+    chooseCopy: 'How do you want to play? You can also open a shop later from your profile, and merchants can browse everything too.',
     changeClass: 'Choose another class',
     signupUserTitle: 'Create your player',
     signupUserCopy: 'Free forever. Your progress syncs with the app.',
@@ -220,6 +214,7 @@ export const en: Dict = {
     errEmail: 'That email doesn’t look right.',
     errPassword: 'Use 8 characters or more.',
     errTaken: 'This email already has an account. Log in instead.',
+    errTakenShop: 'This email already has an account. Log in, then choose “Open a shop” on your profile.',
     errCredentials: 'Email or password is wrong.',
     forgot: {
       link: 'Forgot password?',
@@ -272,12 +267,9 @@ export const en: Dict = {
       female: 'Female',
       unspecified: 'Prefer not to say',
     },
-    demoTitle: 'Test accounts',
-    demoNote: 'Until the backend is ready, data lives only in this browser.',
-    demo: { reader: 'Reader', shop: 'Verified shop', pending: 'Shop in review', admin: 'Admin' },
   },
   app: {
-    nav: { home: 'Home', manga: 'Manga', anime: 'Anime', discover: 'Discover', community: 'Arena', shops: 'Shops', history: 'History', profile: 'Profile', myShop: 'My shop', admin: 'Admin', more: 'More' },
+    nav: { home: 'Home', manga: 'Manga', anime: 'Anime', discover: 'Discover', community: 'Arena', shops: 'Shops', history: 'History', profile: 'Profile', myShop: 'My shop', more: 'More' },
     level: 'Level',
     signOut: 'Sign out',
     new: 'NEW',
@@ -441,7 +433,7 @@ export const en: Dict = {
   shop: {
     kicker: 'Anime shops',
     title: 'Shop verified anime stores',
-    copy: 'Every store here was checked by Mangawy. Order straight from the shop.',
+    copy: 'Every store here was checked by Mangawy. Order here and pay in cash on delivery.',
     search: 'Search items or shops',
     verifiedKicker: 'Verified by Mangawy',
     shops: 'Shops',
@@ -460,7 +452,6 @@ export const en: Dict = {
     inWishlist: 'Saved',
     saved: 'Saved to your wishlist',
     unsaved: 'Removed from your wishlist',
-    orderNote: 'To order, contact the shop directly:',
   },
   profile: {
     changePhoto: 'Change photo',
@@ -498,7 +489,6 @@ export const en: Dict = {
     submit: 'Submit for verification',
     resubmit: 'Send for review again',
     submitted: 'Sent for verification',
-    storageFull: 'This browser’s storage is full. Use smaller pictures.',
     openKicker: 'New shop',
     openTitle: (name) => `Let’s open your shop, ${name}`,
     openCopy: 'Fill in your shop details. A Mangawy admin will check them, then you can start uploading items.',
@@ -512,7 +502,7 @@ export const en: Dict = {
     verifiedKicker: 'Verified shop',
     viewShop: 'View shop',
     addItem: 'Add item',
-    whereShown: 'Your active items appear in Shops on the website and in the Mangawy app, and on the page of the anime or manga you link.',
+    whereShown: 'Your active items appear in Shops on the website, and on the page of the manga you link.',
     stats: { live: 'Live items', hidden: 'Hidden', low: 'Low stock', value: 'Stock value' },
     items: 'Items',
     noItems: 'No items yet',
@@ -537,24 +527,5 @@ export const en: Dict = {
     itemErrors: { name: 'Enter the item name.', price: 'Price must be more than 0.', stock: 'Stock can’t be negative.', category: 'Pick a category.', images: 'Add at least one photo.' },
     shopSaved: 'Shop details saved',
     backToReview: 'Saved. Your shop went back for review.',
-  },
-  admin: {
-    console: 'Admin',
-    title: 'Shop verification',
-    copy: 'Check each shop’s details and registration before it can sell to fans.',
-    filters: { pending: 'Waiting', verified: 'Verified', rejected: 'Rejected', all: 'All' },
-    allDone: 'No shops waiting. All caught up!',
-    owner: 'Owner',
-    submitted: 'Submitted',
-    reason: 'Reason',
-    approve: 'Approve',
-    reject: 'Reject',
-    revoke: 'Revoke',
-    open: 'Open shop',
-    approved: (name) => `${name} is verified`,
-    rejected: 'Owner told what to fix',
-    reasonLabel: 'What should the owner fix?',
-    presets: ['Registration number could not be confirmed', 'Shop description is too short or unclear', 'Phone number does not work', 'Please add a clear logo'],
-    sendReject: 'Send to owner',
   },
 };

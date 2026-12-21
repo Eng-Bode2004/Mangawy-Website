@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '@/api';
+import { shopApi } from '@/api';
 
 /**
- * Runs an API call, and runs it again whenever the data changes (also from
- * another tab, e.g. an admin approving a shop).
+ * Loads shop data from the server, and loads it again after every change made
+ * here. `everyMs` also checks for changes made elsewhere (an admin approving
+ * the shop, a new order) while the page is visible.
  */
-export function useApi<T>(load: () => Promise<T>, deps: unknown[] = []) {
+export function useApi<T>(load: () => Promise<T>, deps: unknown[] = [], everyMs = 0) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<unknown>();
   const [loading, setLoading] = useState(true);
@@ -27,9 +28,15 @@ export function useApi<T>(load: () => Promise<T>, deps: unknown[] = []) {
   useEffect(() => {
     setLoading(true);
     void reload();
-    return api.subscribe(() => void reload());
+    return shopApi.subscribe(() => void reload());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+
+  useEffect(() => {
+    if (!everyMs) return;
+    const id = window.setInterval(() => document.visibilityState === 'visible' && void reload(), everyMs);
+    return () => window.clearInterval(id);
+  }, [everyMs, reload]);
 
   return { data, error, loading, reload };
 }
