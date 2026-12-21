@@ -36,14 +36,21 @@ interface Tokens {
 }
 
 type Listener = () => void;
+/** `ended`: the server refused the sign-in. `offline`: it did not answer, so nothing is known. */
+type Refreshed = 'ok' | 'ended' | 'offline';
+/** A clear "no" from the API, rather than a busy (408, 429) or restarting (404 and 5xx from the host) server. */
+const refused = (status: number) => [400, 401, 403].includes(status);
 
 class LiveAccount {
   private access: string | null = null;
-  private refreshing: Promise<boolean> | null = null;
+  private refreshing: Promise<Refreshed> | null = null;
+  private restoring: Promise<void> | null = null;
   private listeners = new Set<Listener>();
   me: LiveMe | null = null;
   /** undefined until restore() finishes. */
   ready: boolean | undefined = undefined;
+  /** Signed in on this device, but the server could not confirm it yet; restore() tries again. */
+  offline = false;
 
   subscribe(l: Listener) {
     this.listeners.add(l);
@@ -63,6 +70,7 @@ class LiveAccount {
   private clear() {
     this.access = null;
     this.me = null;
+    this.offline = false;
     localStorage.removeItem(REFRESH_KEY);
     this.emit();
   }
@@ -79,38 +87,56 @@ class LiveAccount {
     return !!this.me;
   }
 
-  async restore() {
-    if (this.ready !== undefined) return;
-    if (localStorage.getItem(REFRESH_KEY) && (await this.refresh())) {
-      try {
-        this.me = await this.request<LiveMe>('GET', '/me');
-      } catch {
-        this.clear();
+  /** Signs in again from the stored token. Once, unless the server did not answer. */
+  restore(): Promise<void> {
+    if (this.ready && !this.offline) return Promise.resolve();
+    this.restoring ??= (async () => {
+      let offline = false;
+      if (localStorage.getItem(REFRESH_KEY)) {
+        const r = await this.refresh();
+        offline = r === 'offline';
+        if (r === 'ok') {
+          try {
+            this.me = await this.request<LiveMe>('GET', '/me');
+          } catch (e) {
+            // Only the server's "no" ends the sign-in, not a server that is restarting.
+            offline = !(e instanceof LiveError && refused(e.status));
+            if (!offline) this.clear();
+          }
+        }
       }
-    }
-    this.ready = true;
-    this.emit();
+      this.offline = offline && !this.me;
+      this.ready = true;
+      this.restoring = null;
+      this.emit();
+    })();
+    return this.restoring;
   }
 
   /** Single-flight token refresh. */
-  private refresh(): Promise<boolean> {
-    const token = localStorage.getItem(REFRESH_KEY);
-    if (!token) return Promise.resolve(false);
-    this.refreshing ??= (async () => {
+  private refresh(): Promise<Refreshed> {
+    const run = async (): Promise<Refreshed> => {
+      // Read here, not earlier: another tab may just have replaced it.
+      const token = localStorage.getItem(REFRESH_KEY);
+      if (!token) return 'ended';
       try {
-        const res = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: token }) });
-        if (!res.ok) {
-          if (res.status === 401) this.clear();
-          return false;
+        const res = await fetch(`${API}/auth/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refreshToken: token }), signal: AbortSignal.timeout(20_000) });
+        if (res.ok) {
+          this.store(await res.json());
+          return 'ok';
         }
-        this.store(await res.json());
-        return true;
+        if (!refused(res.status)) return 'offline';
+        // Unless another tab has signed in again meanwhile.
+        if (localStorage.getItem(REFRESH_KEY) === token) this.clear();
+        return 'ended';
       } catch {
-        return false;
-      } finally {
-        this.refreshing = null;
+        return 'offline';
       }
-    })();
+    };
+    // The tabs share one refresh token, and each use replaces it: one tab at a time.
+    this.refreshing ??= (globalThis.navigator?.locks ? navigator.locks.request('mangawy_refresh', run) : run()).finally(() => {
+      this.refreshing = null;
+    });
     return this.refreshing;
   }
 
@@ -128,9 +154,13 @@ class LiveAccount {
     let res: Response;
     try {
       res = await send();
-      if (res.status === 401 && opts.auth !== false && (await this.refresh())) res = await send();
+      if (res.status === 401 && opts.auth !== false) {
+        const r = await this.refresh();
+        if (r === 'ok') res = await send();
+        else if (r === 'offline') throw new LiveError('NETWORK', 'Mangawy servers are not responding right now.', 0);
+      }
     } catch (e) {
-      if ((e as Error).name === 'AbortError') throw e;
+      if ((e as Error).name === 'AbortError' || e instanceof LiveError) throw e;
       throw new LiveError('NETWORK', 'Mangawy servers are not reachable. Check your connection.', 0);
     }
     const text = await res.text();

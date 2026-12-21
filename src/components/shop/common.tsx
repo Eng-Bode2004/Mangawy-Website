@@ -1,7 +1,7 @@
 import { RefreshCw, UserRound } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { OrderStatus } from '@/api';
-import { LiveError } from '@/api/live';
+import { live, LiveError } from '@/api/live';
 import { useLive } from '@/hooks/useLive';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useShoppingText } from '@/i18n/shopping';
@@ -29,7 +29,14 @@ export function NeedsAccount({ children }: { children: ReactNode }) {
   const s = useShoppingText();
   const { signOut } = useSession();
   const state = useLive();
+  // The server is restarting or the connection dropped: keep trying, the sign-in is still good.
+  useEffect(() => {
+    if (state !== 'offline') return;
+    const id = window.setInterval(() => void live.restore(), 5000);
+    return () => window.clearInterval(id);
+  }, [state]);
   if (state === 'loading') return <PageLoader />;
+  if (state === 'offline') return <LoadError retry={() => live.restore()} />;
   if (state === 'out') {
     return <Empty icon={<UserRound />} title={s.again.title} copy={s.again.copy} action={<button type="button" className="btn-primary" onClick={() => void signOut()}>{s.again.button}</button>} />;
   }

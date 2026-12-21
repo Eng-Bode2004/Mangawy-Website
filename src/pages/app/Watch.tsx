@@ -1,13 +1,12 @@
 // Licensed streaming pages, backed by the real Mangawy API:
 // /app/title/:animeId (title page) and /app/title/:animeId/:episodeId (player).
 // The catalogue pages (Series, Movies, Discover) are in Titles.tsx.
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, Lock, Play, Tv } from 'lucide-react';
 import {
   LiveError,
   catalogApi,
-  live,
   progressApi,
   streamApi,
   type AnimeDetails,
@@ -19,101 +18,12 @@ import {
 } from '@/api/live';
 import { useLive } from '@/hooks/useLive';
 import { useI18n } from '@/i18n/I18nProvider';
-import { signInForStreaming } from '@/lib/accountAuth';
-import { useSession } from '@/lib/session';
 import { clock, useStreamText } from '@/i18n/stream';
-import { Alert, Empty, PageLoader, Spinner } from '@/components/ui/Feedback';
+import { Alert, Empty, PageLoader } from '@/components/ui/Feedback';
 import { useTitlesText } from '@/i18n/titles';
 import { Poster } from './Titles';
+import { NeedsAccount } from '@/components/shop/common';
 import { VideoPlayer } from '@/components/player/VideoPlayer';
-
-// ── Streaming account ────────────────────────────────────────────────────
-
-export function LiveSignIn() {
-  const s = useStreamText();
-  const [mode, setMode] = useState<'in' | 'up'>('in');
-  // Already signed in to the website: start from that account's email.
-  const { account } = useSession();
-  const [email, setEmail] = useState(account?.email ?? '');
-  const [password, setPassword] = useState('');
-  const [username, setUsername] = useState('');
-  const [challenge, setChallenge] = useState<string | null>(null);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      if (challenge) await live.signInTwoFactor(challenge, code);
-      else if (mode === 'up') await live.register(username, email, password);
-      else {
-        const r = await signInForStreaming(email, password);
-        if (r) setChallenge(r.twoFactor);
-      }
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-      <form onSubmit={submit} className="panel mx-auto max-w-md p-6" data-testid="live-signin">
-        <p className="hud-label">{s.kicker}</p>
-        <h2 className="mt-1 text-xl font-black">{s.account.title}</h2>
-        <p className="mt-2 text-sm text-ink-muted">{s.account.copy}</p>
-        <div className="mt-5 space-y-3">
-          {challenge ? (
-              <label className="block">
-                <span className="label">{s.account.code}</span>
-                <input className="field" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />
-              </label>
-          ) : (
-              <>
-                {mode === 'up' && (
-                    <label className="block">
-                      <span className="label">{s.account.username}</span>
-                      <input className="field" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} />
-                    </label>
-                )}
-                <label className="block">
-                  <span className="label">{s.account.email}</span>
-                  <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </label>
-                <label className="block">
-                  <span className="label">{s.account.password}</span>
-                  <input className="field" type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={mode === 'up' ? 8 : 1} />
-                </label>
-              </>
-          )}
-          {error && <Alert>{error}</Alert>}
-          <button type="submit" className="btn-primary w-full" disabled={busy}>
-            {busy ? <Spinner className="text-void" /> : mode === 'up' && !challenge ? s.account.create : s.account.signIn}
-          </button>
-          {!challenge && (
-              <button type="button" className="w-full text-sm font-bold text-cyan" onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>
-                {mode === 'in' ? s.account.switchCreate : s.account.switchSignIn}
-              </button>
-          )}
-        </div>
-      </form>
-  );
-}
-
-function AccountBar() {
-  const s = useStreamText();
-  const state = useLive();
-  if (!state.startsWith('in:') || !live.me) return null;
-  return (
-      <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-        <span>{s.account.signedInAs(live.me.profile?.displayName || live.me.user.username)}</span>
-        <button type="button" className="font-bold text-cyan" onClick={() => void live.signOut()}>{s.account.signOut}</button>
-      </div>
-  );
-}
 
 // ── Catalogue ────────────────────────────────────────────────────────────
 
@@ -216,8 +126,6 @@ export function StreamTitle() {
           </div>
         </div>
 
-        <div className="mt-6"><AccountBar /></div>
-
         {cast.length > 0 && (
             <section className="mt-10" data-testid="cast">
               <h2 className="text-xl font-extrabold">{tt.cast}</h2>
@@ -247,10 +155,7 @@ export function StreamTitle() {
 
 export function StreamWatch() {
   const { animeId = '', episodeId = '' } = useParams();
-  const state = useLive();
-  if (state === 'loading') return <PageLoader />;
-  if (!state.startsWith('in:')) return <div className="py-6"><LiveSignIn /></div>;
-  return <Watch key={episodeId} animeId={animeId} episodeId={episodeId} />;
+  return <NeedsAccount><Watch key={episodeId} animeId={animeId} episodeId={episodeId} /></NeedsAccount>;
 }
 
 function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {

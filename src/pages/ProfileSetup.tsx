@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, EyeOff, Search, UserRound } from 'lucide-react';
 import { live } from '@/api/live';
 import { useI18n } from '@/i18n/I18nProvider';
-import { homeFor, useSession, welcomeNext } from '@/lib/session';
+import { homeFor, nextPage, useSession, welcomeNext } from '@/lib/session';
 import { Logo } from '@/components/ui/Logo';
 import { LangToggle } from '@/components/ui/LangToggle';
 import { Field, TextInput } from '@/components/ui/Field';
@@ -90,6 +90,7 @@ export default function ProfileSetup() {
   const s = t.auth.setup;
   const { account } = useSession();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const countries = useCountries(lang);
   const [ready, setReady] = useState(live.ready === true);
   const [step, setStep] = useState(0);
@@ -136,7 +137,7 @@ export default function ProfileSetup() {
   }
   if (!live.me) return <Navigate to="/login" replace />;
 
-  const done = () => navigate(account ? homeFor(account) : '/app', { replace: true });
+  const done = () => navigate(nextPage(params) ?? (account ? homeFor(account) : '/app'), { replace: true });
 
   const finish = async () => {
     if (!birth || !gender) return;

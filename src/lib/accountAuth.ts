@@ -12,9 +12,6 @@ const liveName = () => live.me?.profile?.displayName || live.me?.user.username |
 
 const wrongPassword = (e: unknown) => e instanceof LiveError && e.code === 'INVALID_CREDENTIALS';
 
-/** The streaming sign-in on watch pages. */
-export const signInForStreaming = (email: string, password: string) => live.signIn(email, password);
-
 export async function signInEverywhere(email: string, password: string): Promise<SignInResult> {
   let liveError: unknown;
   try {

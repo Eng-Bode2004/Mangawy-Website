@@ -53,7 +53,6 @@ describe('an account an admin deleted', () => {
     server.delete(EMAIL); // the admin deletes it
 
     await expect(auth.signInEverywhere(EMAIL, 'old-password-1')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
-    await expect(auth.signInForStreaming(EMAIL, 'old-password-1')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(server.has(EMAIL)).toBe(false);
 
     const s = await auth.signUpEverywhere('Neo', EMAIL, 'new-password-2');

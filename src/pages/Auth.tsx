@@ -7,7 +7,7 @@ import { finishGoogleTwoFactor, finishTwoFactor, signInEverywhere, signInWithGoo
 import { GoogleButton, googleEnabled } from '@/components/auth/GoogleButton';
 import { useStreamText } from '@/i18n/stream';
 import { useI18n } from '@/i18n/I18nProvider';
-import { homeFor, useSession } from '@/lib/session';
+import { homeFor, nextPage, useSession, withNext } from '@/lib/session';
 import { Logo } from '@/components/ui/Logo';
 import { LangToggle } from '@/components/ui/LangToggle';
 import { Field, TextInput } from '@/components/ui/Field';
@@ -88,7 +88,7 @@ function OrLine({ text }: { text: string }) {
  * Google sign-up / log-in. A new otaku (or one who never answered the profile
  * questions) goes to /welcome next; others go where they were heading.
  */
-function useGoogleSignIn(onTwoFactor: (challenge: string) => void, next?: string | null) {
+function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSearchParams) {
   const { t, lang } = useI18n();
   const { setAccount } = useSession();
   const navigate = useNavigate();
@@ -101,7 +101,7 @@ function useGoogleSignIn(onTwoFactor: (challenge: string) => void, next?: string
     try {
       const r = await signInWithGoogle(idToken, lang);
       if ('twoFactor' in r) return onTwoFactor(r.twoFactor);
-      navigate(r.profileNeeded ? '/welcome' : next ?? homeFor(r.session.account), { replace: true });
+      navigate(r.profileNeeded ? withNext('/welcome', params) : nextPage(params) ?? homeFor(r.session.account), { replace: true });
       setAccount(r.session.account);
     } catch (e) {
       setError(errorText(e).text);
@@ -129,14 +129,14 @@ export function LoginPage() {
   const google = useGoogleSignIn((c) => {
     setViaGoogle(true);
     setChallenge(c);
-  }, params.get('next'));
+  }, params);
   const s2 = useStreamText();
   const errorText = useErrorText();
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
 
   const enter = (s: Session) => {
     setAccount(s.account);
-    navigate(params.get('next') ?? homeFor(s.account), { replace: true });
+    navigate(nextPage(params) ?? homeFor(s.account), { replace: true });
   };
 
   const submit = async (e: FormEvent) => {
@@ -193,7 +193,7 @@ export function LoginPage() {
       </form>
       <p className="mt-6 text-center text-ink-muted">
         {t.auth.noAccount}{' '}
-        <Link to="/signup" className="font-bold text-plasma hover:underline">{t.auth.signupLink}</Link>
+        <Link to={withNext('/signup', params)} className="font-bold text-plasma hover:underline">{t.auth.signupLink}</Link>
       </p>
     </AuthLayout>
   );
@@ -205,7 +205,7 @@ export function SignupPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // Google accounts with two-step sign-in finish on the log-in page.
-  const google = useGoogleSignIn(() => navigate('/login', { replace: true }));
+  const google = useGoogleSignIn(() => navigate(withNext('/login', params), { replace: true }), params);
   const role = params.get('role') === 'merchant' ? 'merchant' : params.get('role') === 'user' ? 'user' : null;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -225,7 +225,7 @@ export function SignupPage() {
       if (name.trim().length < 2) throw new ApiError('invalid_input', 'name', 'name');
       const s = await signUpEverywhere(name.trim(), email, password, role);
       // An otaku answers the profile questions next (country, language, birthday, gender), as in the app.
-      navigate(role === 'user' ? '/welcome' : homeFor(s.account), { replace: true });
+      navigate(role === 'user' ? withNext('/welcome', params) : homeFor(s.account), { replace: true });
       setAccount(s.account);
     } catch (err) {
       const problem = errorText(err);
@@ -248,7 +248,7 @@ export function SignupPage() {
         <p className="mt-2 text-ink-muted">{t.auth.chooseCopy}</p>
         <div className="mt-8 space-y-4">
           {classes.map(({ key, icon: Icon, c, tint, text }) => (
-            <button key={key} type="button" onClick={() => setParams({ role: key })} className={`panel brackets cut group flex w-full items-center gap-4 p-5 text-start transition duration-300 hover:-translate-y-0.5 ${tint}`}>
+            <button key={key} type="button" onClick={() => setParams((p) => { p.set('role', key); return p; })} className={`panel brackets cut group flex w-full items-center gap-4 p-5 text-start transition duration-300 hover:-translate-y-0.5 ${tint}`}>
               <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/5 ${text}`}>
                 <Icon className="h-7 w-7" />
               </span>
@@ -262,7 +262,7 @@ export function SignupPage() {
           ))}
         </div>
         <p className="mt-8 text-center text-ink-muted">
-          {t.auth.haveAccount} <Link to="/login" className="font-bold text-plasma hover:underline">{t.auth.loginLink}</Link>
+          {t.auth.haveAccount} <Link to={withNext('/login', params)} className="font-bold text-plasma hover:underline">{t.auth.loginLink}</Link>
         </p>
       </AuthLayout>
     );
@@ -271,7 +271,7 @@ export function SignupPage() {
   const c = role === 'merchant' ? t.classes.merchant : t.classes.otaku;
   return (
     <AuthLayout art={role === 'merchant' ? '/art/auth_signup.gif' : '/art/auth_choice.gif'}>
-      <button type="button" onClick={() => setParams({})} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-ink-muted hover:text-ink">
+      <button type="button" onClick={() => setParams((p) => { p.delete('role'); return p; })} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-ink-muted hover:text-ink">
         <Back className="h-4 w-4" /> {t.auth.changeClass}
       </button>
       <p className="hud-label">{c.tag}</p>
@@ -300,7 +300,7 @@ export function SignupPage() {
         </button>
       </form>
       <p className="mt-6 text-center text-ink-muted">
-        {t.auth.haveAccount} <Link to="/login" className="font-bold text-plasma hover:underline">{t.auth.loginLink}</Link>
+        {t.auth.haveAccount} <Link to={withNext('/login', params)} className="font-bold text-plasma hover:underline">{t.auth.loginLink}</Link>
       </p>
     </AuthLayout>
   );

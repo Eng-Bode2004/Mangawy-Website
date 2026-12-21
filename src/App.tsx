@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import type { Role } from '@/api';
-import { useSession, homeFor, welcomeNext } from '@/lib/session';
+import { useSession, homeFor, nextPage, welcomeNext, withNext } from '@/lib/session';
 import { ProgressProvider } from '@/lib/progress';
 import { PageLoader } from '@/components/ui/Feedback';
 import { AppShell } from '@/components/app/AppShell';
@@ -46,10 +46,11 @@ function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Signed-out only: a signed-in visitor goes to their area. */
+/** Signed-out only: a signed-in visitor goes to the page they came for, else to their area. */
 function GuestOnly({ children }: { children: ReactNode }) {
   const { account } = useSession();
-  if (account) return <Navigate to={welcomeNext.pending && account.role === 'user' ? '/welcome' : homeFor(account)} replace />;
+  const [params] = useSearchParams();
+  if (account) return <Navigate to={welcomeNext.pending && account.role === 'user' ? withNext('/welcome', params) : nextPage(params) ?? homeFor(account)} replace />;
   return <>{children}</>;
 }
 

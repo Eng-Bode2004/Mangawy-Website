@@ -3,7 +3,7 @@ import { useI18n } from './I18nProvider';
 
 const en = {
   nav: 'My orders',
-  again: { title: 'Log in again', copy: 'Shops and orders are saved in your Mangawy account now. Log in once more to continue.', button: 'Log in' },
+  again: { title: 'Log in again', copy: 'Your sign-in on this device has ended. Log in and you’ll come straight back here.', button: 'Log in' },
   loadError: { title: 'Couldn’t load this', copy: 'Check your connection and try again.', button: 'Try again' },
   errors: {
     OUT_OF_STOCK: 'There isn’t that much left. Choose a smaller quantity.',
@@ -87,7 +87,7 @@ type Text = typeof en;
 
 const ar: Text = {
   nav: 'طلباتي',
-  again: { title: 'سجّل دخول تاني', copy: 'المحلات والطلبات بقت محفوظة في حسابك على مانجاوي. ادخل مرة كمان عشان تكمّل.', button: 'دخول' },
+  again: { title: 'سجّل دخول تاني', copy: 'تسجيل دخولك على الجهاز ده انتهى. ادخل وهترجع لنفس الصفحة على طول.', button: 'دخول' },
   loadError: { title: 'معرفناش نحمّل الصفحة', copy: 'اتأكد من النت وجرّب تاني.', button: 'جرّب تاني' },
   errors: {
     OUT_OF_STOCK: 'الكمية دي مش متاحة. اختار كمية أقل.',
