@@ -422,6 +422,13 @@ const SANDBOX_EXEMPT_HOSTS = [
   'stellarconductornexus.com',
 ];
 
+/**
+ * Hosts whose embed pages need the Kawaii proxy because they send
+ * X-Frame-Options: SAMEORIGIN (or CSP frame-ancestors 'self') and refuse
+ * to be framed cross-origin.
+ */
+const KAWAI_PROXY_HOSTS = ['kawaiianime.cc'];
+
 function isSandboxExempt(url: string): boolean {
   try {
     const host = new URL(url).hostname.toLowerCase();
@@ -431,11 +438,33 @@ function isSandboxExempt(url: string): boolean {
   }
 }
 
+function isKawaiiProxyHost(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return KAWAI_PROXY_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
+/** Returns the backend proxy URL for a partner embed page, or the original URL. */
+function proxyEmbedUrl(url: string): string {
+  if (!isKawaiiProxyHost(url)) return url;
+  const apiBase = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1').replace(/\/+$/, '');
+  return `${apiBase}/stream/proxy/embed?url=${encodeURIComponent(url)}`;
+}
+
 /**
  * An embed player page shown inside a frame. Trusted partner hosts
  * (SANDBOX_EXEMPT_HOSTS) are loaded without the sandbox attribute because
- * their player detects sandboxed environments and refuses to play. Other
- * partners keep the sandbox so they cannot navigate or read Mangawy's page.
+ * their player detects sandboxed environments and refuses to play.
+ *
+ * Kawaii hosts (KAWAI_PROXY_HOSTS) are routed through the backend proxy
+ * (/api/v1/stream/proxy/embed) which strips X-Frame-Options and rewrites
+ * asset URLs so the page can be framed inside Mangawy.
+ *
+ * Other partners keep the sandbox so they cannot navigate or read Mangawy's
+ * page.
  *
  * A visible "open in new tab" link is always shown: the browser silently
  * blocks framing for sites that send X-Frame-Options: DENY or CSP
@@ -447,6 +476,8 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
   const partner = playback.source.provider.name.replace(/^Official embed:\s*/i, '');
   const { previousEpisodeId, nextEpisodeId } = playback.navigation;
   const exempt = isSandboxExempt(playback.source.url);
+  const proxied = isKawaiiProxyHost(playback.source.url);
+  const iframeSrc = proxied ? proxyEmbedUrl(playback.source.url) : playback.source.url;
 
   // The partner's player is another site: its playing time cannot be read. The
   // time spent on this page (while it is in front) goes to History instead, up
@@ -483,13 +514,13 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
           <iframe
               data-testid="embed-player"
-              src={playback.source.url}
+              src={iframeSrc}
               title={playback.anime.title}
               className="absolute inset-0 h-full w-full border-0"
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
-              {...(exempt
+              {...(exempt || proxied
                   ? {}
                   : {
                     sandbox:
@@ -498,7 +529,10 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
           />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <p className="me-auto text-xs text-ink-dim">{s.player.embedNote(partner)}</p>
+          <p className="me-auto text-xs text-ink-dim">
+            {s.player.embedNote(partner)}
+            {proxied ? ' · Proxied via Kawaii' : ''}
+          </p>
           <a
               className="btn-ghost"
               href={playback.source.url}
