@@ -163,9 +163,11 @@ export class MockApi implements MangawyApi {
     if (!EMAIL.test(email)) throw new ApiError('invalid_input', 'Email is not valid.', 'email');
     if (input.password.length < 8) throw new ApiError('invalid_input', 'Password needs 8 characters or more.', 'password');
     if (input.role !== 'user' && input.role !== 'merchant') throw new ApiError('invalid_input', 'Unknown account type.', 'role');
-    if (Object.values(db.accounts).some((a) => a.account.email === email)) throw new ApiError('email_taken', 'This email already has an account.', 'email');
+    // An otaku account here is only a copy of the real one, which may be gone: opening a shop takes it over.
+    const stored = Object.values(db.accounts).find((a) => a.account.email === email);
+    if (stored && !(stored.account.role === 'user' && input.role === 'merchant')) throw new ApiError('email_taken', 'This email already has an account.', 'email');
     const salt = randomId();
-    const account: Account = { id: randomId(), role: input.role, name, email, createdAt: this.now(), badge: input.role === 'merchant' ? '🏪' : '👒' };
+    const account: Account = { id: stored?.account.id ?? randomId(), role: input.role, name, email, createdAt: this.now(), badge: input.role === 'merchant' ? '🏪' : '👒' };
     db.accounts[account.id] = { account, salt, passwordHash: await hashPassword(input.password, salt) };
     return this.startSession(db, account);
   }
@@ -192,7 +194,7 @@ export class MockApi implements MangawyApi {
     return this.startSession(db, account);
   }
 
-  /** The website-only account with this email and password, without signing in (null when they do not match). */
+  /** This browser's account with this email and password, without signing in (null when they do not match). */
   async checkPassword(email: string, password: string): Promise<Account | null> {
     const db = await this.ready();
     const stored = Object.values(db.accounts).find((a) => a.account.email === email.trim().toLowerCase());
