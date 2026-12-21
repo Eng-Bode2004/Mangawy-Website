@@ -28,15 +28,16 @@ export function TitleCard({ card, extra }: { card: AnimeCard; extra?: ReactNode 
   const ready = card.playableEpisodes > 0;
   return (
     <Link to={`/app/title/${card.id}`} className="group block" data-testid="title-card">
-      <div className="relative">
-        <Poster card={card} />
-        <span className="absolute start-2 top-2 rounded-md bg-void/80 px-1.5 py-0.5 font-hud text-[10px] uppercase tracking-wider text-ink-muted backdrop-blur">{t.kinds[card.kind] ?? card.format}</span>
-        {card.averageScore != null && <span className="absolute end-2 top-2 rounded-md bg-void/80 px-1.5 py-0.5 font-hud text-[10px] text-plasma backdrop-blur">★ {num(card.averageScore, { maximumFractionDigits: 1 })}</span>}
-        <span className={`absolute inset-x-2 bottom-2 rounded-md px-1.5 py-0.5 text-center text-[11px] font-bold backdrop-blur ${ready ? 'bg-orange/85 text-void' : 'bg-void/70 text-ink-dim'}`}>
+      <div className="holo relative overflow-hidden rounded-xl ring-1 ring-white/10 transition duration-500 group-hover:-translate-y-1.5 group-hover:shadow-[0_18px_40px_-14px_rgba(255,122,26,.55),0_0_0_1px_rgba(255,122,26,.45)]">
+        <Poster card={card} className="rounded-none transition duration-700 group-hover:scale-[1.06]" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-void/90 via-void/10 to-transparent" />
+        <span className="absolute start-2 top-2 rounded-md border border-white/10 bg-void/50 px-1.5 py-0.5 font-hud text-[10px] uppercase tracking-wider text-ink-muted backdrop-blur-md">{t.kinds[card.kind] ?? card.format}</span>
+        {card.averageScore != null && <span className="absolute end-2 top-2 rounded-md border border-white/10 bg-void/50 px-1.5 py-0.5 font-hud text-[10px] text-plasma backdrop-blur-md">★ {num(card.averageScore, { maximumFractionDigits: 1 })}</span>}
+        <span className={`absolute inset-x-2 bottom-2 rounded-md px-1.5 py-0.5 text-center text-[11px] font-bold backdrop-blur-md ${ready ? 'bg-gradient-to-r from-orange to-plasma text-void shadow-[0_0_16px_rgba(255,122,26,.5)]' : 'border border-white/10 bg-void/60 text-ink-dim'}`}>
           {ready ? (card.kind === 'movie' ? t.movieReady : t.episodesReady(num(card.playableEpisodes))) : t.comingSoon}
         </span>
       </div>
-      <p dir="auto" className="mt-2 line-clamp-2 text-start font-bold group-hover:text-orange">{card.title}</p>
+      <p dir="auto" className="mt-2 line-clamp-2 text-start font-bold transition group-hover:text-orange">{card.title}</p>
       <p className="text-xs text-ink-muted">{[card.seasonYear, card.kind === 'series' && card.episodeCount ? `${num(card.episodeCount)} ep` : null, card.genres.slice(0, 2).map((g) => g.name).join(' · ')].filter(Boolean).join(' · ')}</p>
       {extra}
     </Link>
@@ -313,19 +314,38 @@ export function DiscoverPage() {
 
   return (
     <div>
-      <p className="hud-label">{d.kicker}</p>
-      <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{d.title}</h1>
-      <p className="mt-2 text-ink-muted">{d.copy}</p>
+      <section className="glass-edge relative overflow-hidden px-5 py-7 sm:px-8 sm:py-9">
+        <div className="pointer-events-none absolute -top-24 end-[-10%] h-64 w-64 rounded-full bg-cyan/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 start-[-5%] h-64 w-64 rounded-full bg-orange/25 blur-3xl" />
+        <p className="hud-label relative flex items-center gap-2"><Sparkles className="h-3.5 w-3.5" /> {d.kicker}</p>
+        <h1 className="relative mt-2 max-w-3xl bg-gradient-to-br from-white via-plasma to-orange bg-clip-text font-display text-3xl font-black text-transparent sm:text-5xl">{d.title}</h1>
+        <p className="relative mt-3 max-w-2xl text-ink-muted">{d.copy}</p>
+      </section>
 
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-1" role="tablist">
-        {MODES.map(({ id, icon: Icon }) => (
-          <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => switchMode(id)} className={`chip shrink-0 gap-1.5 ${mode === id ? 'chip-on' : ''}`}>
-            <Icon className="h-4 w-4" /> {d.modes[id]}
-          </button>
-        ))}
+      <div className="-mx-4 mt-5 flex gap-2.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 xl:grid-cols-7" role="tablist">
+        {MODES.map(({ id, icon: Icon }) => {
+          const on = mode === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => switchMode(id)}
+              className={`panel group w-36 shrink-0 p-3 text-start transition duration-300 hover:-translate-y-0.5 sm:w-auto ${on ? 'border-orange/60 shadow-[0_0_0_1px_rgba(255,122,26,.5),0_16px_40px_-16px_rgba(255,122,26,.8)]' : 'hover:border-cyan/40'}`}
+            >
+              <span className={`grid h-9 w-9 place-items-center rounded-xl transition ${on ? 'bg-gradient-to-br from-orange to-magenta text-void' : 'bg-white/[0.06] text-cyan group-hover:bg-cyan/15'}`}>
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className={`mt-2 block text-sm font-extrabold ${on ? 'text-ink' : 'text-ink-muted group-hover:text-ink'}`}>{d.modes[id]}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-ink-dim">{d.hints[id]}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="panel mt-4 p-4">
+      {/* z-30: the suggestion list must open over the results below, not under them. */}
+      <div className="glass-edge relative z-30 mt-4 p-4 sm:p-5">
         {mode !== 'visual' && (
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="text-sm text-ink-muted">{d.kind}:</span>
@@ -350,17 +370,20 @@ export function DiscoverPage() {
               {mode === 'story' ? (
                 <textarea className="field min-h-[96px] flex-1" placeholder={d.placeholders.story} value={text} onChange={(e) => setText(e.target.value)} aria-label={d.modes.story} maxLength={400} />
               ) : (
-                <input className="field flex-1" placeholder={d.placeholders[mode]} value={text} onChange={(e) => setText(e.target.value)} aria-label={d.modes[mode]} autoComplete="off" />
+                <label className="relative flex-1">
+                  <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan" />
+                  <input className="field ps-10 text-base" placeholder={d.placeholders[mode]} value={text} onChange={(e) => setText(e.target.value)} aria-label={d.modes[mode]} autoComplete="off" />
+                </label>
               )}
               <button type="submit" className="btn-primary self-start">{d.find}</button>
             </div>
             {suggestions.length > 0 && (
-              <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border border-edge bg-deep/95 p-1 shadow-xl backdrop-blur" aria-label={d.suggestions}>
+              <ul className="absolute inset-x-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-white/10 bg-void/85 p-1.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,.9),0_0_0_1px_rgba(0,229,255,.15)] backdrop-blur-2xl" aria-label={d.suggestions}>
                 {suggestions.map((s) => (
                   <li key={s.key}>
                     <button
                       type="button"
-                      className="flex w-full items-center gap-3 rounded-lg p-2 text-start hover:bg-white/5"
+                      className="flex w-full items-center gap-3 rounded-xl p-2 text-start transition hover:bg-gradient-to-r hover:from-orange/15 hover:to-transparent rtl:hover:bg-gradient-to-l"
                       onClick={() => {
                         setText(s.value);
                         setSuggestions([]);
@@ -423,7 +446,7 @@ export function DiscoverPage() {
 
         {mode === 'visual' && (
           <div
-            className="grid place-items-center rounded-xl border-2 border-dashed border-edge p-8 text-center"
+            className="grid place-items-center rounded-2xl border-2 border-dashed border-cyan/30 bg-cyan/[0.03] p-8 text-center transition hover:border-cyan/60 hover:bg-cyan/[0.06]"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
@@ -470,9 +493,15 @@ export function DiscoverPage() {
           <Empty icon={<Search className="h-6 w-6" />} title={d.none} />
         ) : (
           <>
-            <div className="mb-3 flex items-center gap-2 text-sm text-ink-muted">
-              {loading && <Spinner />}
-              <span>{t.results(num(data.total))}</span>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                {value && <h2 dir="auto" className="text-start font-display text-xl font-black">{d.resultsFor(value)}</h2>}
+                <div className="neon-rule" />
+              </div>
+              <span className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-sm text-ink-muted backdrop-blur-md">
+                {loading && <Spinner />}
+                {t.results(num(data.total))}
+              </span>
             </div>
             <Grid>
               {data.items.map((a) => (
@@ -508,29 +537,39 @@ export function DiscoverPage() {
 
 // ── Home rows ────────────────────────────────────────────────────────────
 
-/** A short live row (popular series or movies) for the home page. */
-export function TitleRow({ kind, title, kicker, seeAll }: { kind: Extract<TitleKind, 'series' | 'movie'>; title: string; kicker: string; seeAll: string }) {
+/** A live row of titles for the home page, scrolled sideways card by card. */
+export function TitleRow({ kind, title, kicker, seeAll, sort = 'popular', available, to }: { kind?: Extract<TitleKind, 'series' | 'movie'>; title: string; kicker: string; seeAll: string; sort?: string; available?: boolean; to?: string }) {
   const { lang } = useI18n();
   const [items, setItems] = useState<AnimeCard[] | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
-    catalogApi.search({ kind, sort: 'popular', limit: 6, lang }, ctrl.signal).then((r) => setItems(r.items), () => setItems([]));
+    catalogApi.search({ kind, sort, available: available ? 'true' : undefined, limit: 14, lang }, ctrl.signal).then((r) => setItems(r.items), () => setItems([]));
     return () => ctrl.abort();
-  }, [kind, lang]);
+  }, [kind, sort, available, lang]);
   if (items && !items.length) return null;
+  const link = to ?? (kind === 'movie' ? '/app/movies' : '/app/series');
   return (
-    <section className="mt-10" data-testid={`row-${kind}`}>
+    <section className="mt-12" data-testid={`row-${kind ?? 'all'}${available ? '-ready' : ''}${sort !== 'popular' ? `-${sort}` : ''}`}>
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <p className="hud-label">{kicker}</p>
           <h2 className="mt-1 font-display text-2xl font-black">{title}</h2>
+          <div className="neon-rule" />
         </div>
-        <Link to={kind === 'movie' ? '/app/movies' : '/app/series'} className="text-sm font-bold text-plasma hover:underline">{seeAll}</Link>
+        <Link to={link} className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-sm font-bold text-plasma backdrop-blur-md transition hover:border-orange/50 hover:bg-orange/10">{seeAll}</Link>
       </div>
       {!items ? (
-        <PageLoader />
+        <div className="rail">
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[2/3] w-36 shrink-0 animate-pulse rounded-xl bg-white/[0.06] sm:w-44" />)}
+        </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">{items.map((a) => <TitleCard key={a.id} card={a} />)}</div>
+        <div className="rail">
+          {items.map((a) => (
+            <div key={a.id} className="w-36 shrink-0 sm:w-44">
+              <TitleCard card={a} />
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );

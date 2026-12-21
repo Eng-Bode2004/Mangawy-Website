@@ -53,8 +53,75 @@
     clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   }
 
+  /* Frosted glass: lists, cards and boxes across the app. */
   .panel {
-    @apply relative rounded-2xl border border-edge bg-panel/80 shadow-panel backdrop-blur-xl;
+    @apply relative rounded-2xl border border-white/[0.09] shadow-panel;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02) 45%, rgba(16, 19, 31, 0.55));
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.015), 0 24px 60px -24px rgba(0, 0, 0, 0.75);
+  }
+  .glass {
+    @apply panel;
+  }
+  /* A glass box whose edge glows orange → cyan. */
+  .glass-edge {
+    @apply panel;
+  }
+  .glass-edge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(130deg, rgba(255, 122, 26, 0.7), rgba(255, 255, 255, 0.06) 35%, rgba(255, 255, 255, 0.04) 65%, rgba(0, 229, 255, 0.6));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  /* A light sweep across a card on hover. */
+  .holo {
+    position: relative;
+    isolation: isolate;
+  }
+  .holo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.22) 45%, rgba(0, 229, 255, 0.18) 52%, transparent 65%);
+    background-size: 250% 100%;
+    background-position: 120% 0;
+    opacity: 0;
+    transition: background-position 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .group:hover .holo::after,
+  .holo:hover::after {
+    opacity: 1;
+    background-position: -20% 0;
+  }
+  /* Neon underline for section titles. */
+  .neon-rule {
+    @apply mt-2 h-[2px] w-16 rounded-full;
+    background: linear-gradient(90deg, #ff7a1a, #00e5ff);
+    box-shadow: 0 0 12px rgba(255, 122, 26, 0.6);
+  }
+  [dir='rtl'] .neon-rule {
+    background: linear-gradient(-90deg, #ff7a1a, #00e5ff);
+  }
+  /* Horizontal rows that snap card by card. */
+  .rail {
+    @apply -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8;
+    scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .rail > * {
+    @apply snap-start;
   }
   .panel-glow {
     @apply panel;
@@ -75,17 +142,17 @@
   }
 
   .field {
-    @apply w-full rounded-xl border border-edge bg-deep/80 px-4 py-3 text-[15px] text-ink placeholder:text-ink-dim transition focus:border-cyan/70 focus:outline-none focus:ring-2 focus:ring-cyan/20;
+    @apply w-full rounded-xl border border-white/10 bg-void/40 px-4 py-3 backdrop-blur-md text-[15px] text-ink placeholder:text-ink-dim transition focus:border-cyan/70 focus:outline-none focus:ring-2 focus:ring-cyan/20;
   }
   .label {
     @apply mb-1.5 block font-hud text-xs uppercase tracking-[0.18em] text-ink-muted;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-edge bg-white/[0.03] px-3 py-1.5 text-sm font-semibold text-ink-muted transition hover:border-orange/50 hover:text-ink;
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold text-ink-muted backdrop-blur-md transition hover:border-orange/50 hover:bg-white/[0.08] hover:text-ink;
   }
   .chip-on {
-    @apply border-orange/70 bg-orange/15 text-ink shadow-neon;
+    @apply border-orange/70 bg-gradient-to-br from-orange/25 to-magenta/10 text-ink shadow-neon;
   }
 
   .hud-label {
@@ -134,6 +201,77 @@
 
   .line-mask {
     @apply block overflow-hidden pb-[0.08em];
+  }
+}
+
+/* App background: slow aurora of the brand colours over a faint grid. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #05060a;
+}
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.32;
+  animation: aurora-drift 26s ease-in-out infinite alternate;
+}
+.aurora::before {
+  top: -30vmax;
+  inset-inline-start: -15vmax;
+  background: radial-gradient(circle, #ff7a1a 0%, rgba(255, 46, 136, 0.55) 45%, transparent 70%);
+}
+.aurora::after {
+  bottom: -35vmax;
+  inset-inline-end: -20vmax;
+  background: radial-gradient(circle, #00e5ff 0%, rgba(93, 63, 211, 0.5) 45%, transparent 70%);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+.aurora-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 0%, black 0%, transparent 75%);
+}
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8vmax, 6vmax, 0) scale(1.15);
+  }
+  100% {
+    transform: translate3d(-6vmax, 10vmax, 0) scale(0.95);
+  }
+}
+/* Hero picture: slow push-in. */
+@keyframes kenburns {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+  }
+}
+.kenburns {
+  animation: kenburns 9s ease-out both;
+}
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 

@@ -15,9 +15,15 @@ export function PageLoader() {
 
 export function Empty({ icon, title, copy, action }: { icon?: ReactNode; title: string; copy?: string; action?: ReactNode }) {
   return (
-    <div className="panel flex flex-col items-center px-6 py-14 text-center">
-      {icon && <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-orange/10 text-orange">{icon}</div>}
-      <h3 className="text-lg font-extrabold">{title}</h3>
+    <div className="panel flex flex-col items-center overflow-hidden px-6 py-14 text-center">
+      <div className="pointer-events-none absolute left-1/2 top-6 h-32 w-32 -translate-x-1/2 rounded-full bg-orange/20 blur-3xl" />
+      {icon && (
+        <div className="relative mb-4 grid h-16 w-16 place-items-center rounded-2xl border border-orange/30 bg-gradient-to-br from-orange/20 to-cyan/10 text-orange shadow-[0_0_30px_-6px_rgba(255,122,26,.6)]">
+          <span className="absolute inset-0 animate-ping rounded-2xl border border-orange/20 [animation-duration:2.6s]" />
+          {icon}
+        </div>
+      )}
+      <h3 className="relative text-lg font-extrabold">{title}</h3>
       {copy && <p className="mt-2 max-w-md text-ink-muted">{copy}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>

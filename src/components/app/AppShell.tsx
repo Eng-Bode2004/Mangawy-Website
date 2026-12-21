@@ -34,7 +34,7 @@ function XpWidget() {
   const xp = progress.xp();
   const lv = levelFor(xp);
   return (
-    <NavLink to="/app/community" className="block rounded-2xl border border-edge bg-deep/70 p-3.5 transition hover:border-orange/40">
+    <NavLink to="/app/community" className="glass-edge block p-3.5 transition hover:-translate-y-0.5">
       <div className="flex items-center justify-between">
         <span className="font-hud text-[11px] uppercase tracking-[0.18em] text-ink-muted">{t.app.level} {lv.number}</span>
         <span className="text-lg">{lv.level.emoji}</span>
@@ -79,8 +79,11 @@ export function AppShell() {
   if (immersive) return <Outlet />;
 
   return (
-    <div className="min-h-screen lg:ps-64">
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-white/[0.06] bg-deep/80 px-4 py-5 backdrop-blur-xl lg:flex">
+    <div className="relative isolate min-h-screen lg:ps-64">
+      <div className="aurora" aria-hidden="true">
+        <div className="aurora-grid" />
+      </div>
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-white/[0.07] bg-void/45 px-4 py-5 backdrop-blur-2xl backdrop-saturate-150 lg:flex">
         <Logo to="/app" />
         <nav className="mt-8 flex-1 space-y-1">
           {nav.map(({ to, end, icon: Icon, label }) => (
@@ -89,7 +92,7 @@ export function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-bold transition ${isActive ? 'bg-orange/15 text-ink shadow-[inset_3px_0_0_#FF7A1A] rtl:shadow-[inset_-3px_0_0_#FF7A1A]' : 'text-ink-muted hover:bg-white/[0.04] hover:text-ink'}`
+                `group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-[15px] font-bold transition ${isActive ? 'border border-orange/30 bg-gradient-to-r from-orange/20 via-orange/[0.06] to-transparent text-ink shadow-[0_0_24px_-8px_rgba(255,122,26,.7)] rtl:bg-gradient-to-l' : 'border border-transparent text-ink-muted hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-ink'}`
               }
             >
               <Icon className="h-[18px] w-[18px]" />
@@ -119,7 +122,7 @@ export function AppShell() {
       </aside>
 
       {/* Phone top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-void/80 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.07] bg-void/50 px-4 py-3 backdrop-blur-2xl backdrop-saturate-150 lg:hidden">
         <Logo to="/app" compactOnPhone={account?.role === 'merchant'} />
         <div className="flex items-center gap-2">
           {account?.role === 'merchant' && (
@@ -142,7 +145,7 @@ export function AppShell() {
       {more && (
         <div className="fixed inset-0 z-[45] lg:hidden" role="dialog" aria-modal="true" aria-label={t.app.nav.more}>
           <button type="button" className="absolute inset-0 bg-black/60 backdrop-blur-sm" aria-label={t.app.nav.more} onClick={() => setMore(false)} />
-          <div className="absolute inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/[0.08] bg-deep/95 p-3 shadow-2xl backdrop-blur-xl">
+          <div className="glass-edge absolute inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] max-h-[70vh] overflow-y-auto bg-void/70 p-3 shadow-2xl">
             <div className="grid grid-cols-2 gap-2">
               {moreItems.map(({ to, icon: Icon, label }) => (
                 <NavLink
@@ -186,9 +189,9 @@ export function AppShell() {
       )}
 
       {/* Phone tab bar */}
-      <nav className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] flex justify-between rounded-2xl border border-white/[0.08] bg-deep/90 px-1 py-1.5 backdrop-blur-xl lg:hidden">
+      <nav className="glass-edge fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[46] flex justify-between bg-void/60 px-1 py-1.5 lg:hidden">
         {nav.filter((n) => TABS.includes(n.to)).map(({ to, end, icon: Icon, label }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold min-[380px]:text-[11px] ${isActive && !more ? 'text-orange' : 'text-ink-dim'}`}>
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition min-[380px]:text-[11px] ${isActive && !more ? 'bg-orange/15 text-orange shadow-[0_0_18px_-6px_rgba(255,122,26,.8)]' : 'text-ink-dim'}`}>
             <Icon className="h-5 w-5" />
             <span className="max-w-full truncate">{label}</span>
           </NavLink>

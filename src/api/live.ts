@@ -327,7 +327,23 @@ export const progressApi = {
   complete: (episodeId: string) => live.request('POST', `/progress/episodes/${episodeId}/complete`, {}),
   anime: (animeId: string) => live.request<TitleProgress>('GET', `/progress/anime/${animeId}`),
   continue: () => live.request<{ items: ContinueItem[] }>('GET', '/progress/continue'),
+  history: () => live.request<{ items: HistoryItem[] }>('GET', '/progress/history'),
 };
+
+/** An episode watched lately (finished ones too), newest first. */
+export interface HistoryItem {
+  animeId: string;
+  animeTitle: string;
+  coverUrl: string | null;
+  episodeId: string;
+  episodeNumber: number;
+  episodeTitle: string | null;
+  positionSeconds: number;
+  durationSeconds: number;
+  completionPercentage: number;
+  completed: boolean;
+  watchedAt: string;
+}
 
 // ── Advanced discovery ───────────────────────────────────────────────────
 

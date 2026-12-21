@@ -499,6 +499,36 @@ function EmbedPlayer({ playback, episodeId, onNavigate }: { playback: PlaybackIn
   const { previousEpisodeId, nextEpisodeId } = playback.navigation;
   const exempt = isSandboxExempt(playback.source.url);
 
+  // The partner's player is another site: its playing time cannot be read. The
+  // time spent on this page (while it is in front) goes to History instead, up
+  // to 85% of the episode, so only "Mark as watched" finishes it.
+  useEffect(() => {
+    if (playback.resume.completed) return;
+    const duration = playback.episode.durationSeconds ?? 0;
+    let seconds = playback.resume.positionSeconds || 0;
+    let lastSent = -1;
+    const send = (final = false) => {
+      const pos = Math.round(duration ? Math.min(seconds, duration * 0.85) : seconds);
+      if (pos === lastSent) return;
+      lastSent = pos;
+      // Unknown length (0): the server never counts it as finished.
+      void progressApi.update(episodeId, pos, duration, final).catch(() => undefined);
+    };
+    send();
+    const tick = window.setInterval(() => {
+      if (document.visibilityState === 'visible') seconds += 1;
+    }, 1000);
+    const beat = window.setInterval(() => send(), 15_000);
+    const onHide = () => document.visibilityState === 'hidden' && send(true);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(beat);
+      document.removeEventListener('visibilitychange', onHide);
+      send(true);
+    };
+  }, [episodeId, playback.resume.completed, playback.resume.positionSeconds, playback.episode.durationSeconds]);
+
   return (
       <div>
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">

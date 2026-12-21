@@ -10,7 +10,7 @@ export function MangaCard({ manga, badge }: { manga: MangaTitle; badge?: string 
   return (
     <Link to={`/app/manga/${manga.id}`} className="group block">
       <div className="relative">
-        <Cover title={manga.title} accent={manga.accent} image={manga.cover} figure={manga.figure} focus={manga.coverAlignment} className="aspect-[3/4] rounded-2xl border border-white/[0.06] text-[15px] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-neon" />
+        <Cover title={manga.title} accent={manga.accent} image={manga.cover} figure={manga.figure} focus={manga.coverAlignment} className="holo aspect-[3/4] rounded-2xl border border-white/10 text-[15px] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-neon" />
         <span className="absolute start-2 top-2 flex items-center gap-1 rounded-full bg-void/70 px-2 py-0.5 text-xs font-bold backdrop-blur">
           <Star className="h-3 w-3 fill-plasma text-plasma" /> {num(manga.rating)}
         </span>
@@ -45,6 +45,7 @@ export function SectionTitle({ kicker, title, action }: { kicker?: string; title
       <div>
         {kicker && <p className="hud-label">{kicker}</p>}
         <h2 className="mt-1 font-display text-2xl font-black">{title}</h2>
+        <div className="neon-rule" />
       </div>
       {action}
     </div>
