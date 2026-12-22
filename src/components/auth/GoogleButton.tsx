@@ -72,5 +72,7 @@ export function GoogleButton({ lang, context, onToken, onError }: { lang: string
   }, [lang, context]);
 
   if (!CLIENT_ID) return null;
-  return <div ref={box} className="flex min-h-[44px] w-full justify-center" />;
+  // Light colour scheme for Google's frame only: in a dark-scheme page the browser
+  // paints the frame's background white, a box around the button.
+  return <div ref={box} style={{ colorScheme: 'light' }} className="flex min-h-[44px] w-full justify-center overflow-hidden rounded-full" />;
 }

@@ -104,7 +104,9 @@ function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSe
       navigate(r.profileNeeded ? withNext('/welcome', params) : nextPage(params) ?? homeFor(r.session.account), { replace: true });
       setAccount(r.session.account);
     } catch (e) {
-      setError(errorText(e).text);
+      // Google's answer refused or Google sign-in off: say it in the site's language.
+      const code = (e as { code?: string }).code;
+      setError(code === 'INVALID_TOKEN' || code === 'PROVIDER_NOT_CONFIGURED' ? t.auth.google.failed : errorText(e).text);
     } finally {
       setBusy(false);
     }
