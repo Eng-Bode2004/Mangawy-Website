@@ -55,7 +55,8 @@ can find in Discover, and private ones joined only with an invite link
 Code: `src/lib/community.ts`, `src/api/community.ts`, `src/components/chat/`.
 
 **Welcome tour** (`components/tour`): Mawy and an original crew of anime characters present each
-feature the first time an account reaches its home page: fans on `/app`, shop owners on `/merchant`.
+feature. It is the first thing an account sees after signing in, whichever page it lands on: fans
+under `/app`, shop owners under `/merchant`. The page they were opening follows when it ends.
 `Crew.tsx` has the drawings, `i18n/tour.ts` what they say, `lib/tour.ts` who has seen it (remembered
 by the server through `PATCH /me/preferences`, with a copy in the browser). It can be played again
 from the profile page and the shop owner's header.

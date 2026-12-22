@@ -114,7 +114,7 @@ export function AppShell() {
   const moreItems = nav.filter((n) => !TABS.includes(n.to));
   const inMore = moreItems.some((n) => location.pathname.startsWith(n.to));
 
-  if (immersive) return <Outlet />;
+  if (immersive) return <TourHost kind="fan"><Outlet /></TourHost>;
 
   return (
     <div className="relative isolate min-h-screen lg:ps-64">
@@ -172,7 +172,7 @@ export function AppShell() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-6 lg:pb-12 lg:pt-10">
-        <Outlet />
+        <TourHost kind="fan"><Outlet /></TourHost>
       </main>
 
       {/* Phone "More" sheet: everything the tab bar has no room for */}
@@ -239,7 +239,6 @@ export function AppShell() {
       </nav>
 
       <LiveNews />
-      <TourHost kind="fan" home="/app" />
       {/* Its button would cover the message box. */}
       {!inChat && <MawyChat />}
     </div>

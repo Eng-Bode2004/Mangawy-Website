@@ -64,9 +64,8 @@ export function MerchantShell() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
-        <NeedsAccount><Outlet /></NeedsAccount>
+        <TourHost kind="shop"><NeedsAccount><Outlet /></NeedsAccount></TourHost>
       </main>
-      <TourHost kind="shop" home="/merchant" />
     </div>
   );
 }

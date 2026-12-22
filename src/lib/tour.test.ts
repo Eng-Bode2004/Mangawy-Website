@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { live } from '@/api/live';
 import { tourTexts } from '@/i18n/tour';
-import { markTourSeen, syncTours, tourSeen } from './tour';
+import { forgetTours, markTourSeen, syncTours, tourSeen } from './tour';
 
 const EMAIL = 'fan@example.com';
 
@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
 });
 afterEach(() => {
+  forgetTours(EMAIL);
   live.me = null;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -36,6 +37,29 @@ describe('the welcome tours', () => {
 
   it('are not shown again on a new device', () => {
     signIn(['fan']);
+    expect(tourSeen('fan', EMAIL)).toBe(true);
+  });
+
+  it('are kept here once the server said so', () => {
+    signIn(['fan']);
+    syncTours(EMAIL);
+    live.me = null;
+    expect(tourSeen('fan', EMAIL)).toBe(true);
+  });
+
+  it('start over for a new account with an old email', () => {
+    signIn([]);
+    markTourSeen('fan', EMAIL);
+    forgetTours(EMAIL);
+    expect(tourSeen('fan', EMAIL)).toBe(false);
+  });
+
+  it('close even when the browser blocks storage', () => {
+    signIn([]);
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    markTourSeen('fan', EMAIL);
     expect(tourSeen('fan', EMAIL)).toBe(true);
   });
 

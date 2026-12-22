@@ -8,6 +8,12 @@ import { live } from '@/api/live';
 export type TourKind = 'fan' | 'shop';
 
 const KEY = 'mangawy_tours_seen';
+/** The same for this visit, in case the browser blocks storage. */
+let visit: Record<string, TourKind[]> = {};
+const listeners = new Set<() => void>();
+const emit = () => {
+  for (const l of listeners) l();
+};
 
 function readAll(): Record<string, TourKind[]> {
   try {
@@ -18,39 +24,64 @@ function readAll(): Record<string, TourKind[]> {
 }
 
 const onServer = () => live.me?.preferences?.toursSeen ?? [];
-const here = (email: string) => readAll()[email] ?? [];
+const here = (email: string) => [...new Set([...(readAll()[email] ?? []), ...(visit[email] ?? [])])];
+
+function remember(email: string, kinds: TourKind[]) {
+  visit = { ...visit, [email]: kinds };
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [email]: kinds }));
+  } catch {
+    // Storage blocked: the server still knows.
+  }
+  emit();
+}
 
 export const tourSeen = (kind: TourKind, email: string) => here(email).includes(kind) || onServer().includes(kind);
 
 /** Tells the server too. Failing is fine: `syncTours` tries again at the next visit. */
 export function markTourSeen(kind: TourKind, email: string) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [email]: [...new Set([...here(email), kind])] }));
-  } catch {
-    // Storage blocked: the server still knows.
-  }
+  remember(email, [...new Set([...here(email), kind])]);
   syncTours(email, [kind]);
 }
 
-/** Sends what only this browser knows. */
+/** A new account: an older one with this email (deleted since) may have seen them here. */
+export const forgetTours = (email: string) => remember(email, []);
+
+/** Sends what only this browser knows, and keeps what only the server knew. */
 export function syncTours(email: string, kinds = here(email)) {
   if (!live.signedIn || live.email !== email) return;
   for (const kind of kinds) if (!onServer().includes(kind)) void live.tourSeen(kind).catch(() => undefined);
+  const known = here(email);
+  const missing = (['fan', 'shop'] as const).filter((k) => onServer().includes(k) && !known.includes(k));
+  if (missing.length) remember(email, [...known, ...missing]);
 }
 
-// ── Which tour is open ─────────────────────────────────────────────────
+/** `tourSeen`, following changes. */
+export const useTourSeen = (kind: TourKind, email: string | undefined) =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      const off = live.subscribe(l);
+      return () => {
+        listeners.delete(l);
+        off();
+      };
+    },
+    () => !!email && tourSeen(kind, email),
+  );
+
+// ── Which tour is being played again ─────────────────────────────────────────────────
 
 let open: TourKind | null = null;
-const listeners = new Set<() => void>();
 
 export const tour = {
   play(kind: TourKind) {
     open = kind;
-    for (const l of listeners) l();
+    emit();
   },
   close() {
     open = null;
-    for (const l of listeners) l();
+    emit();
   },
 };
 

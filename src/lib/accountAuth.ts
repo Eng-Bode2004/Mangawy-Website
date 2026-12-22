@@ -4,6 +4,7 @@
 import { api, type Role, type Session } from '@/api';
 import { live, LiveError } from '@/api/live';
 import { welcomeNext } from '@/lib/session';
+import { forgetTours } from '@/lib/tour';
 
 export type SignInResult = { session: Session } | { twoFactor: string };
 
@@ -60,6 +61,7 @@ const liveEmail = () => live.email ?? '';
 export async function signInWithGoogle(idToken: string, language: string, role: Role = 'user'): Promise<{ twoFactor: string } | { session: Session; profileNeeded: boolean }> {
   const r = await live.signInWithGoogle(idToken, language, role === 'merchant' ? 'MERCHANT' : 'USER');
   if ('twoFactor' in r) return r;
+  if (r.isNewUser) forgetTours(liveEmail());
   const profileNeeded = live.role === 'user' && (r.isNewUser || live.needsProfile);
   if (profileNeeded) welcomeNext.set();
   return { session: await linkLocal(liveEmail(), randomSecret(), liveName()), profileNeeded };
@@ -80,6 +82,7 @@ function usernameFrom(name: string, email: string) {
 /** Creates the account on the server (an otaku or a shop owner), then the local profile. */
 export async function signUpEverywhere(name: string, email: string, password: string, role: Role = 'user'): Promise<Session> {
   await registerLive(name, email, password, role === 'merchant' ? 'MERCHANT' : 'USER');
+  forgetTours(live.email ?? email);
   if (role === 'user') welcomeNext.set(); // profile questions next
   return linkLocal(email, password, name);
 }
