@@ -141,6 +141,25 @@ class LiveAccount {
   }
 
   async request<T>(method: string, path: string, body?: unknown, opts: { signal?: AbortSignal; auth?: boolean; keepalive?: boolean } = {}): Promise<T> {
+    const res = await this.send(method, path, body, opts);
+    const text = await res.text();
+    const json = text ? (() => { try { return JSON.parse(text); } catch { return null; } })() : null;
+    if (!res.ok) {
+      const err = json?.error;
+      if (!err && res.status >= 502) throw new LiveError('NETWORK', 'Mangawy servers are not responding right now.', res.status);
+      throw new LiveError(err?.code ?? 'ERROR', err?.message ?? `Request failed (${res.status})`, res.status, err?.details, err?.field);
+    }
+    return json as T;
+  }
+
+  /** The answer as it comes (a picture, or live updates), signed in like request(). */
+  async open(path: string, signal?: AbortSignal): Promise<Response> {
+    const res = await this.send('GET', path, undefined, { signal });
+    if (!res.ok) throw new LiveError('ERROR', `Request failed (${res.status})`, res.status);
+    return res;
+  }
+
+  private async send(method: string, path: string, body: unknown, opts: { signal?: AbortSignal; auth?: boolean; keepalive?: boolean }): Promise<Response> {
     // A picture is sent as it is; anything else as JSON.
     const file = body instanceof Blob ? body : null;
     const send = () =>
@@ -163,14 +182,7 @@ class LiveAccount {
       if ((e as Error).name === 'AbortError' || e instanceof LiveError) throw e;
       throw new LiveError('NETWORK', 'Mangawy servers are not reachable. Check your connection.', 0);
     }
-    const text = await res.text();
-    const json = text ? (() => { try { return JSON.parse(text); } catch { return null; } })() : null;
-    if (!res.ok) {
-      const err = json?.error;
-      if (!err && res.status >= 502) throw new LiveError('NETWORK', 'Mangawy servers are not responding right now.', res.status);
-      throw new LiveError(err?.code ?? 'ERROR', err?.message ?? `Request failed (${res.status})`, res.status, err?.details, err?.field);
-    }
-    return json as T;
+    return res;
   }
 
   async signIn(email: string, password: string): Promise<{ twoFactor: string } | null> {

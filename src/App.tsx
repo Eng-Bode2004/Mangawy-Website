@@ -16,7 +16,9 @@ const Series = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: (
 const Movies = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: () => <m.TitleBrowse kind="movie" /> })));
 const Discover = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: m.DiscoverPage })));
 const History = lazy(() => import('@/pages/app/History').then((m) => ({ default: m.HistoryPage })));
-const Community = lazy(() => import('@/pages/app/Community').then((m) => ({ default: m.Community })));
+const Arena = lazy(() => import('@/pages/app/Arena').then((m) => ({ default: m.ArenaPage })));
+const Chats = lazy(() => import('@/pages/app/Chats').then((m) => ({ default: m.ChatsPage })));
+const Invite = lazy(() => import('@/pages/app/Chats').then((m) => ({ default: m.InvitePage })));
 const Shops = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopsPage })));
 const ShopPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopPage })));
 const ItemPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ItemPage })));
@@ -90,7 +92,10 @@ export default function App() {
             <Route path="stream" element={<Navigate to="/app/series" replace />} />
             <Route path="stream/:animeId/*" element={<StreamRedirect />} />
             <Route path="history" element={<History />} />
-            <Route path="community" element={<Community />} />
+            <Route path="arena" element={<Arena />} />
+            <Route path="community" element={<Chats />} />
+            <Route path="community/join/:code" element={<Invite />} />
+            <Route path="community/:groupId" element={<Chats />} />
             <Route path="shops" element={<Shops />} />
             <Route path="shops/:id" element={<ShopPage />} />
             <Route path="items/:id" element={<ItemPage />} />

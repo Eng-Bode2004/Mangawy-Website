@@ -73,7 +73,7 @@ export interface Dict {
     idleTitle: S; idleCopy: S; noneCopy: S;
   };
   history: { kicker: S; title: S; watched: S; read: S; finishedOf: F2; chaptersRead: F2; noneWatched: S; noneRead: S };
-  community: { kicker: S; title: S; tabs: { arena: S; chats: S }; members: F1; placeholder: S; send: S; localNote: S };
+  community: { kicker: S; title: S };
   arena: {
     toNext: F2; maxLevel: S; xpRules: F3; weekly: S; challenges: Record<ChallengeType, F1>; tracks: Record<ChallengeTrack, S>;
     claimed: F1; done: S; event: S; seasons: Record<Season, S>; eventTasks: Record<EventTaskType, F1>; eventDone: F1; eventReward: F1;
@@ -375,15 +375,7 @@ export const en: Dict = {
     noneWatched: 'You haven’t watched anything yet.',
     noneRead: 'You haven’t read anything yet.',
   },
-  community: {
-    kicker: 'Community',
-    title: 'Arena & chats',
-    tabs: { arena: 'Arena', chats: 'Chats' },
-    members: (n) => `${n} members`,
-    placeholder: 'Write a message…',
-    send: 'Send',
-    localNote: 'Chats are a preview: messages stay on this page until the chat service is live.',
-  },
+  community: { kicker: 'Community', title: 'Arena' },
   arena: {
     toNext: (xp, rank) => `${xp} XP to ${rank}`,
     maxLevel: 'Max level reached. Legendary!',

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Brain, Crown, Gift, Send, Users } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, Brain, Crown, Gift } from 'lucide-react';
 import { ANIME } from '@/data/catalog';
-import { sampleRooms, type ChatRoom } from '@/data/community';
 import {
   EVENT_TASKS,
   RANK_LEVELS,
@@ -21,24 +20,15 @@ import { XP } from '@/data/progress';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession } from '@/lib/session';
 import { useProgress } from '@/lib/progress';
-import { Avatar } from '@/components/app/Avatar';
 import { useToast } from '@/components/ui/Feedback';
 
-export function Community() {
+export function ArenaPage() {
   const { t } = useI18n();
-  const [tab, setTab] = useState<'arena' | 'chats'>('arena');
   return (
     <div>
       <p className="hud-label">{t.community.kicker}</p>
       <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{t.community.title}</h1>
-      <div className="mt-6 inline-flex rounded-2xl border border-edge bg-deep p-1" role="tablist">
-        {(['arena', 'chats'] as const).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-xl px-5 py-2 text-sm font-extrabold transition ${tab === k ? 'bg-orange text-void' : 'text-ink-muted hover:text-ink'}`}>
-            {t.community.tabs[k]}
-          </button>
-        ))}
-      </div>
-      <div className="mt-6">{tab === 'arena' ? <Arena /> : <Chats />}</div>
+      <div className="mt-6"><Arena /></div>
     </div>
   );
 }
@@ -216,71 +206,5 @@ function Trivia() {
         </p>
       )}
     </section>
-  );
-}
-
-function Chats() {
-  const { t, ago } = useI18n();
-  const { account } = useSession();
-  const [rooms, setRooms] = useState<ChatRoom[]>(() => sampleRooms());
-  const [active, setActive] = useState(rooms[0].id);
-  const [text, setText] = useState('');
-  const room = rooms.find((r) => r.id === active)!;
-  const end = useRef<HTMLDivElement>(null);
-  const me = useMemo(() => ({ name: account?.name ?? 'Me', color: '#FF7A1A', avatar: account?.photo }), [account]);
-
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [active, room.messages.length]);
-
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    setRooms((rs) => rs.map((r) => (r.id === active ? { ...r, messages: [...r.messages, { author: me, text: body, at: Date.now(), mine: true }] } : r)));
-    setText('');
-  };
-
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]">
-      <ul className="space-y-2">
-        {rooms.map((r) => (
-          <li key={r.id}>
-            <button type="button" onClick={() => setActive(r.id)} className={`panel flex w-full items-center gap-3 p-3 text-start transition ${r.id === active ? 'border-orange/60' : 'hover:border-white/20'}`}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `${r.accent}33` }}>{r.emoji}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-extrabold">{r.name}</span>
-                <span className="block truncate text-sm text-ink-dim">{r.messages.at(-1)?.text}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <section className="panel flex h-[560px] flex-col overflow-hidden">
-        <header className="flex items-center gap-3 border-b border-edge p-4">
-          <span className="text-2xl">{room.emoji}</span>
-          <div>
-            <p className="font-extrabold">{room.name}</p>
-            <p className="flex items-center gap-1 text-xs text-ink-dim"><Users className="h-3 w-3" /> {t.community.members(room.memberCount.toLocaleString())}</p>
-          </div>
-        </header>
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {room.messages.map((m, i) => (
-            <div key={i} className={`flex gap-2.5 ${m.mine ? 'flex-row-reverse' : ''}`}>
-              {m.author.avatar ? <img src={m.author.avatar} alt="" className="h-8 w-8 rounded-full object-cover" /> : m.mine && account ? <Avatar account={account} size={32} /> : <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-black" style={{ background: m.author.color }}>{m.author.name[0]}</span>}
-              <div className={`max-w-[75%] rounded-2xl px-3.5 py-2 ${m.mine ? 'bg-orange text-void' : 'bg-white/[0.06]'}`}>
-                {!m.mine && <p className="text-xs font-extrabold" style={{ color: m.author.color === '#495057' ? '#8A93B2' : m.author.color }}>{m.author.name}</p>}
-                <p className="font-semibold">{m.text}</p>
-                <p className={`mt-0.5 text-[11px] ${m.mine ? 'text-void/70' : 'text-ink-dim'}`}>{ago(m.at)}</p>
-              </div>
-            </div>
-          ))}
-          <div ref={end} />
-        </div>
-        <form onSubmit={send} className="flex gap-2 border-t border-edge p-3">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.community.placeholder} className="field" aria-label={t.community.placeholder} />
-          <button type="submit" className="btn-primary px-4" aria-label={t.community.send}><Send className="h-4 w-4 rtl:-scale-x-100" /></button>
-        </form>
-        <p className="px-4 pb-3 text-xs text-ink-dim">{t.community.localNote}</p>
-      </section>
-    </div>
   );
 }

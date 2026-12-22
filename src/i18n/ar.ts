@@ -263,15 +263,7 @@ export const ar: Dict = {
     noneWatched: 'لسه ما اتفرجتش على حاجة.',
     noneRead: 'لسه ما قريتش حاجة.',
   },
-  community: {
-    kicker: 'المجتمع',
-    title: 'الساحة والشاتات',
-    tabs: { arena: 'الساحة', chats: 'الشاتات' },
-    members: (n) => `${n} عضو`,
-    placeholder: 'اكتب رسالة…',
-    send: 'ابعت',
-    localNote: 'الشاتات معاينة: الرسايل بتفضل في الصفحة دي لحد ما خدمة الشات تشتغل.',
-  },
+  community: { kicker: 'المجتمع', title: 'الساحة' },
   arena: {
     toNext: (xp, rank) => `فاضل ${xp} XP لـ ${rank}`,
     maxLevel: 'وصلت لأعلى مستوى. أسطوري!',

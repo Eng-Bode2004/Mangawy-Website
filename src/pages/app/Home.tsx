@@ -137,7 +137,7 @@ function PlayerBar() {
         <p className="hud-label">{t.home.kicker}</p>
         <p className="mt-1 truncate font-display text-xl font-black sm:text-2xl">{t.home.greet(hello, account?.name.split(' ')[0] ?? '')}</p>
       </div>
-      <Link to="/app/community" className="flex flex-1 items-center gap-3 sm:max-w-sm">
+      <Link to="/app/arena" className="flex flex-1 items-center gap-3 sm:max-w-sm">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-orange/30 bg-gradient-to-br from-orange/25 to-magenta/10 text-2xl shadow-[0_0_24px_-6px_rgba(255,122,26,.7)]">{lv.level.emoji}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between text-sm">

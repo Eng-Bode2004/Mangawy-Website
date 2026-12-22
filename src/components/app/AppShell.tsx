@@ -1,9 +1,11 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Compass, Film, History, Home, LogOut, Menu, Package, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
+import { BookOpen, Compass, Film, History, Home, LogOut, Menu, MessagesSquare, Package, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
 import { useShoppingText } from '@/i18n/shopping';
+import { useCommunityText } from '@/i18n/community';
+import { useCommunityConnection, useUnread } from '@/lib/community';
 import { MawyChat } from './MawyChat';
 import { useSession, useSignOut } from '@/lib/session';
 import { useProgress } from '@/lib/progress';
@@ -16,13 +18,15 @@ export function useNav() {
   const { t } = useI18n();
   const tt = useTitlesText();
   const st = useShoppingText();
+  const ct = useCommunityText();
   return [
     { to: '/app', end: true, icon: Home, label: t.app.nav.home },
     { to: '/app/series', icon: Tv, label: tt.nav.series },
     { to: '/app/movies', icon: Film, label: tt.nav.movies },
     { to: '/app/discover', icon: Compass, label: tt.nav.discover },
     { to: '/app/manga', icon: BookOpen, label: t.app.nav.manga },
-    { to: '/app/community', icon: Trophy, label: t.app.nav.community },
+    { to: '/app/community', icon: MessagesSquare, label: ct.nav },
+    { to: '/app/arena', icon: Trophy, label: t.app.nav.community },
     { to: '/app/shops', icon: ShoppingBag, label: t.app.nav.shops },
     { to: '/app/orders', icon: Package, label: st.nav },
     { to: '/app/history', icon: History, label: t.app.nav.history },
@@ -37,7 +41,7 @@ function XpWidget() {
   const xp = progress.xp();
   const lv = levelFor(xp);
   return (
-    <NavLink to="/app/community" className="glass-edge block p-3.5 transition hover:-translate-y-0.5">
+    <NavLink to="/app/arena" className="glass-edge block p-3.5 transition hover:-translate-y-0.5">
       <div className="flex items-center justify-between">
         <span className="font-hud text-[11px] uppercase tracking-[0.18em] text-ink-muted">{t.app.level} {lv.number}</span>
         <span className="text-lg">{lv.level.emoji}</span>
@@ -53,6 +57,18 @@ function XpWidget() {
   );
 }
 
+/** Unread community messages. */
+function UnreadBadge({ className = '' }: { className?: string }) {
+  const n = useUnread();
+  return n ? <span data-testid="nav-unread" className={`grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1.5 text-[11px] font-black leading-none text-void ${className}`}>{n > 99 ? '99+' : n}</span> : null;
+}
+
+/** Live messages, on every page but the player and the reader. */
+function CommunityLink() {
+  useCommunityConnection();
+  return null;
+}
+
 export function AppShell() {
   const { t } = useI18n();
   const { account } = useSession();
@@ -60,6 +76,7 @@ export function AppShell() {
   const nav = useNav();
   const location = useLocation();
   const immersive = /\/(watch|read)\//.test(location.pathname);
+  const inChat = /^\/app\/community/.test(location.pathname);
   const [more, setMore] = useState(false);
 
   useEffect(() => {
@@ -88,18 +105,19 @@ export function AppShell() {
       </div>
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e border-white/[0.07] bg-void/45 px-4 py-5 backdrop-blur-2xl backdrop-saturate-150 lg:flex">
         <Logo to="/app" />
-        <nav className="mt-8 flex-1 space-y-1">
+        <nav className="-me-2 mt-6 min-h-0 flex-1 space-y-0.5 slim-scroll overflow-y-auto pb-3 pe-2 [@media(min-height:860px)]:space-y-1">
           {nav.map(({ to, end, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-[15px] font-bold transition ${isActive ? 'border border-orange/30 bg-gradient-to-r from-orange/20 via-orange/[0.06] to-transparent text-ink shadow-[0_0_24px_-8px_rgba(255,122,26,.7)] rtl:bg-gradient-to-l' : 'border border-transparent text-ink-muted hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-ink'}`
+                `group relative flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2 text-[15px] font-bold transition [@media(min-height:860px)]:py-2.5 ${isActive ? 'border border-orange/30 bg-gradient-to-r from-orange/20 via-orange/[0.06] to-transparent text-ink shadow-[0_0_24px_-8px_rgba(255,122,26,.7)] rtl:bg-gradient-to-l' : 'border border-transparent text-ink-muted hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-ink'}`
               }
             >
               <Icon className="h-[18px] w-[18px]" />
               {label}
+              {to === '/app/community' && <UnreadBadge className="ms-auto" />}
             </NavLink>
           ))}
           {account?.role === 'merchant' && (
@@ -152,6 +170,7 @@ export function AppShell() {
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" />
                   <span className="truncate">{label}</span>
+                  {to === '/app/community' && <UnreadBadge className="ms-auto" />}
                 </NavLink>
               ))}
               {account?.role === 'merchant' && (
@@ -191,14 +210,17 @@ export function AppShell() {
           type="button"
           onClick={() => setMore((m) => !m)}
           aria-expanded={more}
-          className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold min-[380px]:text-[11px] ${more || inMore ? 'text-orange' : 'text-ink-dim'}`}
+          className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold min-[380px]:text-[11px] ${more || inMore ? 'text-orange' : 'text-ink-dim'}`}
         >
           {more ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           <span className="max-w-full truncate">{t.app.nav.more}</span>
+          {!more && <UnreadBadge className="absolute end-1 top-0" />}
         </button>
       </nav>
 
-      <MawyChat />
+      <CommunityLink />
+      {/* Its button would cover the message box. */}
+      {!inChat && <MawyChat />}
     </div>
   );
 }
