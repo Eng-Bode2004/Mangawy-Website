@@ -1,10 +1,11 @@
 // Everything about one group: its link, settings and people.
-import { BellOff, Copy, Crown, LogOut, MoreVertical, Pencil, RefreshCw, Share2, ShieldCheck, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BellOff, Camera, Copy, Crown, LogOut, MoreVertical, Pencil, RefreshCw, Share2, ShieldCheck, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { communityApi, type GroupDetail, type Member, type Person } from '@/api/community';
 import { useCommunityText } from '@/i18n/community';
 import { community, inviteLink } from '@/lib/community';
-import { useToast } from '@/components/ui/Feedback';
+import { preparePicture } from '@/lib/images';
+import { Spinner, useToast } from '@/components/ui/Feedback';
 import { GroupForm } from './GroupForm';
 import { Dialog, GroupIcon, PersonIcon, Switch, VisibilityTag, useChatError, useConfirm, useMembersText } from './parts';
 
@@ -24,6 +25,8 @@ export function GroupInfo({ group, meId, onClose, onChanged, reload, onLeft }: {
   const toast = useToast();
   const { ask, dialog } = useConfirm();
   const [editing, setEditing] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
   const [removed, setRemoved] = useState<Person[]>([]);
   const [menu, setMenu] = useState<string | null>(null);
   const leader = group.role !== 'MEMBER';
@@ -42,6 +45,15 @@ export function GroupInfo({ group, meId, onClose, onChanged, reload, onLeft }: {
     } catch (e) {
       toast(say(e));
     }
+  };
+  const changePhoto = async (f?: File) => {
+    if (!f) return;
+    setPhotoBusy(true);
+    await run(async () => {
+      onChanged(await communityApi.update(group.id, { photo: await preparePicture(f, 800) }));
+      void community.load();
+    }, t.toast.saved);
+    setPhotoBusy(false);
   };
   const copy = async () => toast((await copyText(link)) ? t.toast.linkCopied : link);
   const share = async () => {
@@ -74,7 +86,14 @@ export function GroupInfo({ group, meId, onClose, onChanged, reload, onLeft }: {
   return (
     <Dialog title={t.info.title} onClose={onClose} side>
       <div className="flex flex-col items-center text-center">
-        <GroupIcon group={group} size={104} />
+        {leader ? (
+          <button type="button" disabled={photoBusy} onClick={() => file.current?.click()} aria-label={group.photo ? t.form.changePhoto : t.form.photo} title={group.photo ? t.form.changePhoto : t.form.photo} className="group relative rounded-2xl" data-testid="group-photo">
+            <GroupIcon group={group} size={104} />
+            {photoBusy && <span className="absolute inset-0 grid place-items-center rounded-2xl bg-black/60"><Spinner className="h-7 w-7" /></span>}
+            <span className="absolute -bottom-2 -end-2 grid h-10 w-10 place-items-center rounded-full border-4 border-deep bg-orange text-void transition group-hover:bg-plasma"><Camera className="h-4 w-4" /></span>
+          </button>
+        ) : <GroupIcon group={group} size={104} />}
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void changePhoto(e.target.files?.[0]); e.target.value = ''; }} />
         <h3 dir="auto" className="mt-3 max-w-full break-words text-xl font-black">{group.name}</h3>
         <p className="mt-1 flex items-center gap-3 text-sm text-ink-muted"><VisibilityTag group={group} /> {members(group.memberCount)}</p>
         {group.description && <p dir="auto" className="mt-3 max-w-full whitespace-pre-wrap break-words text-ink-muted">{group.description}</p>}

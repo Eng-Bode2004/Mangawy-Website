@@ -10,7 +10,7 @@ import { community, useChat, useGroups } from '@/lib/community';
 import { LoadError } from '@/components/shop/common';
 import { Empty, PageLoader, Spinner, useToast } from '@/components/ui/Feedback';
 import { Bubble, type BubbleActions } from './Bubble';
-import { Composer } from './Composer';
+import { Composer, type ComposerHandle } from './Composer';
 import { GroupInfo, copyText } from './GroupInfo';
 import { Dialog, GroupIcon, useChatError, useConfirm, useMembersText } from './parts';
 
@@ -49,6 +49,7 @@ export function Conversation({ groupId }: { groupId: string }) {
   const [missed, setMissed] = useState(false);
   const [olderBusy, setOlderBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const composer = useRef<ComposerHandle>(null);
   const content = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   /** Keeps the same messages in view when older ones are added above. */
@@ -188,7 +189,11 @@ export function Conversation({ groupId }: { groupId: string }) {
   const iconBtn = 'grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink-muted hover:bg-white/5 hover:text-ink';
 
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className="flex h-full flex-col"
+      onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+      onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); composer.current?.attach(e.dataTransfer.files[0]); } }}
+    >
       <header className="flex items-center gap-1 border-b border-white/[0.07] bg-deep/80 px-2 py-2 backdrop-blur-xl sm:px-3">
         <Link to="/app/community" aria-label={t.chat.back} className={`${iconBtn} md:hidden`}><Back className="h-5 w-5" /></Link>
         <button type="button" onClick={() => setInfo(true)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-0.5 text-start hover:bg-white/[0.04]" aria-label={`${detail.name}: ${t.chat.info}`}>
@@ -247,6 +252,7 @@ export function Conversation({ groupId }: { groupId: string }) {
 
       {canSend ? (
         <Composer
+          ref={composer}
           groupId={groupId}
           meId={meId}
           replyTo={replyTo}

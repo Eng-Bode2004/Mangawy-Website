@@ -75,3 +75,15 @@ export function useArenaEvents(on: (e: ArenaEvent | null) => void) {
 }
 
 export const duelLink = (id: string) => `${location.origin}/app/arena/duel/${id}`;
+
+/** Every day from the first one to today, with what was done on it. */
+export function calendarDays({ from, today, days }: ArenaMe['activity']) {
+  const n = new Map(days.map((d) => [d.day, d.n]));
+  const out: { day: string; n: number }[] = [];
+  for (let t = Date.parse(`${from}T00:00:00Z`); out.length < 84; t += 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    if (day > today) break;
+    out.push({ day, n: n.get(day) ?? 0 });
+  }
+  return out;
+}

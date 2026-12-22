@@ -1,14 +1,14 @@
 import { Swords } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { arenaApi, type Duel } from '@/api/arena';
+import { arenaApi, type Duel, type Topic } from '@/api/arena';
 import { useArenaText } from '@/i18n/arena';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useArenaEvents } from '@/lib/arena';
 import { PersonIcon } from '@/components/chat/parts';
 import { LoadError } from '@/components/shop/common';
 import { Spinner } from '@/components/ui/Feedback';
-import { useAction } from './common';
+import { TopicChips, useAction } from './common';
 
 /** What a duel is waiting for, or how it ended. */
 export function DuelTag({ duel }: { duel: Duel }) {
@@ -31,6 +31,9 @@ export function DuelCenter() {
   const { busy, run } = useAction();
   const [duels, setDuels] = useState<Duel[] | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Choosing what a duel with a friend is about. */
+  const [choosing, setChoosing] = useState(false);
+  const [topic, setTopic] = useState<Topic>('mixed');
   const load = useCallback(() => arenaApi.duels().then((d) => { setDuels(d); setFailed(false); }, () => setFailed(true)), []);
   useEffect(() => void load(), [load]);
   useArenaEvents(useCallback(() => void load(), [load]));
@@ -47,8 +50,15 @@ export function DuelCenter() {
       </div>
       <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <button type="button" className="btn-primary" disabled={busy} onClick={open(arenaApi.findOpponent)}>{a.duel.find}</button>
-        <button type="button" className="btn-ghost" disabled={busy} onClick={open(arenaApi.linkDuel)}>{a.duel.link}</button>
+        <button type="button" className="btn-ghost" aria-expanded={choosing} onClick={() => setChoosing((v) => !v)}>{a.duel.link}</button>
       </div>
+      {choosing && (
+        <div className="mt-3 animate-rise rounded-2xl border border-white/[0.07] bg-void/40 p-4">
+          <p className="text-sm font-extrabold">{a.duel.about}</p>
+          <TopicChips value={topic} onChange={setTopic} />
+          <button type="button" className="btn-primary mt-4 w-full" disabled={busy} onClick={open(() => arenaApi.linkDuel(topic))}>{a.duel.makeLink}</button>
+        </div>
+      )}
       <h3 className="mt-7 text-sm font-extrabold text-ink-muted">{a.duel.mine}</h3>
       {!duels ? (
         failed ? <div className="mt-3"><LoadError retry={load} /></div> : <div className="grid h-24 place-items-center"><Spinner /></div>

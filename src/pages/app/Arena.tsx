@@ -1,9 +1,9 @@
 // The Arena: everything here comes from the server's records of what people
 // watched and played. Nobody and nothing is made up.
-import { Brain, Check, Clock3, Copy, Flame, Gift, Share2, Swords, Zap } from 'lucide-react';
+import { Clock3, Copy, Flame, Share2, Swords, Zap } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { arenaApi, type ArenaMe, type Duel, type Quest, type Round } from '@/api/arena';
+import { arenaApi, type ArenaMe, type Duel, type Round } from '@/api/arena';
 import { isGone } from '@/api/community';
 import { LiveError, live } from '@/api/live';
 import { RANK_LEVELS, levelFor } from '@/data/ranking';
@@ -11,9 +11,13 @@ import { useArenaText } from '@/i18n/arena';
 import { useI18n } from '@/i18n/I18nProvider';
 import { duelLink, useArena, useArenaEvents } from '@/lib/arena';
 import { Leaderboard } from '@/components/arena/Board';
-import { Bar, useAction, useTimeLeft } from '@/components/arena/common';
+import { useAction, useTimeLeft } from '@/components/arena/common';
+import { Badges } from '@/components/arena/Badges';
 import { DuelCenter, DuelTag } from '@/components/arena/Duels';
+import { PlayerDialog } from '@/components/arena/PlayerCard';
+import { Quests, readyCount } from '@/components/arena/Quests';
 import { RoundPlayer } from '@/components/arena/RoundPlayer';
+import { TriviaCards } from '@/components/arena/Trivia';
 import { isolate } from '@/components/chat/Conversation';
 import { copyText } from '@/components/chat/GroupInfo';
 import { PersonIcon } from '@/components/chat/parts';
@@ -39,8 +43,7 @@ function Arena() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((x) => x === params.get('tab')) ?? 'play';
   if (!me) return failed ? <LoadError retry={refresh} /> : <PageLoader />;
-  const ready = [...me.daily.items, ...me.weekly.items].filter((q) => q.value >= q.target && !q.claimed).length + (seasonReady(me) ? 1 : 0);
-  const badge = { play: me.duelsWaiting, quests: ready, ranking: 0, badges: 0 };
+  const badge = { play: me.duelsWaiting, quests: readyCount(me), ranking: 0, badges: 0 };
   return (
     <>
       <Hero me={me} />
@@ -55,10 +58,10 @@ function Arena() {
         </div>
       </div>
       <div className="mt-4" role="tabpanel">
-        {tab === 'play' && <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2"><Trivia me={me} refresh={refresh} /><DuelCenter /></div>}
+        {tab === 'play' && <TriviaCards me={me} refresh={refresh}><DuelCenter /></TriviaCards>}
         {tab === 'quests' && <Quests me={me} refresh={refresh} />}
         {tab === 'ranking' && <Leaderboard />}
-        {tab === 'badges' && <Badges me={me} />}
+        {tab === 'badges' && <Badges me={me} refresh={refresh} />}
       </div>
     </>
   );
@@ -97,155 +100,6 @@ function Hero({ me }: { me: ArenaMe }) {
       </dl>
       <p className="mt-4 text-xs leading-relaxed text-ink-muted">{a.how(num(me.rules.episode), num(me.rules.movie), num(me.rules.triviaCorrect), num(me.rules.duelWin))}</p>
     </section>
-  );
-}
-
-function Trivia({ me, refresh }: { me: ArenaMe; refresh: () => Promise<void> }) {
-  const a = useArenaText();
-  const { num } = useI18n();
-  const { busy, run } = useAction();
-  const [round, setRound] = useState<Round | null>(null);
-  const start = () => run(async () => setRound(await arenaApi.startTrivia()));
-  const close = useCallback(() => setRound(null), []);
-  return (
-    <section className="panel p-5 sm:p-6">
-      <div className="flex items-start gap-4">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan/40 bg-cyan/10 text-cyan"><Brain className="h-6 w-6" /></span>
-        <div>
-          <h2 className="text-xl font-black">{a.trivia.title}</h2>
-          <p className="text-sm text-ink-muted">{a.trivia.copy(num(20))}</p>
-        </div>
-      </div>
-      {me.trivia.open ? (
-        <>
-          <button type="button" className="btn-primary mt-5 w-full" disabled={busy} onClick={start} data-testid="play-trivia">{a.trivia.play}</button>
-          <p className="mt-3 text-center text-sm text-ink-muted">{me.trivia.xpRoundsLeft ? a.trivia.left(num(me.trivia.xpRoundsLeft)) : a.trivia.noneLeft}</p>
-        </>
-      ) : (
-        <p className="mt-5 rounded-xl border border-white/10 bg-void/40 p-4 text-sm text-ink-muted">{a.trivia.closed}</p>
-      )}
-      {round && <RoundPlayer key={round.id} round={round} onClose={close} onFinished={() => void refresh()} onAgain={start} />}
-    </section>
-  );
-}
-
-// ── Quests ──────────────────────────────────────────────────────────────
-
-const seasonReady = (me: ArenaMe) => !me.season.claimed && me.season.tasks.every((x) => x.value >= x.target);
-
-function Quests({ me, refresh }: { me: ArenaMe; refresh: () => Promise<void> }) {
-  const a = useArenaText();
-  const { num } = useI18n();
-  const toast = useToast();
-  const { busy, run } = useAction();
-  const collect = (id: string) => () => run(async () => {
-    const { xp } = await arenaApi.claim(id);
-    toast(a.quests.got(num(xp)));
-    await refresh();
-  });
-  const s = me.season;
-  const left = useTimeLeft(s.endsAt);
-  return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-      <div className="space-y-6">
-        <QuestList title={a.quests.daily} {...me.daily} busy={busy} collect={collect} />
-        <section className="panel relative overflow-hidden p-5 sm:p-6">
-          <div aria-hidden="true" className="absolute -end-8 -top-8 text-[8rem] opacity-10">{s.badge}</div>
-          <p className="text-sm font-bold text-cyan">{a.season.kicker}</p>
-          <h2 className="text-xl font-black">{a.season.names[s.name]} {s.badge}</h2>
-          <p className="text-sm text-ink-muted">{a.season.ends(left)}</p>
-          <ul className="mt-4 space-y-3">
-            {s.tasks.map((x) => (
-              <li key={x.id}>
-                <div className="mb-1.5 flex justify-between gap-3 text-sm"><span className="font-bold">{a.quests.names[x.id]?.(num(x.target))}</span><span dir="ltr" className="text-ink-muted">{num(x.value)} / {num(x.target)}</span></div>
-                <Bar value={x.value} target={x.target} done={x.value >= x.target} />
-              </li>
-            ))}
-          </ul>
-          {seasonReady(me)
-            ? <button type="button" className="btn-primary mt-5" disabled={busy} onClick={collect('season')}><Gift className="h-4 w-4" /> {a.season.claim(s.badge)}</button>
-            : <p className="mt-4 text-sm font-bold text-plasma">{s.claimed ? a.season.done(s.badge) : a.season.reward(s.badge, num(s.xp))}</p>}
-        </section>
-      </div>
-      <QuestList title={a.quests.weekly} {...me.weekly} busy={busy} collect={collect} />
-    </div>
-  );
-}
-
-function QuestList({ title, items, endsAt, busy, collect }: { title: string; items: Quest[]; endsAt: string; busy: boolean; collect: (id: string) => () => void }) {
-  const a = useArenaText();
-  const { num } = useI18n();
-  const left = useTimeLeft(endsAt);
-  return (
-    <section className="panel p-5 sm:p-6">
-      <h2 className="text-xl font-black">{title}</h2>
-      <p className="text-sm text-ink-muted">{a.quests.resets(left)}</p>
-      <ul className="mt-4 space-y-2.5">
-        {items.map((q) => {
-          const ready = q.value >= q.target && !q.claimed;
-          return (
-            <li key={q.id} data-testid={q.id} className={`flex items-center gap-4 rounded-2xl border p-3.5 ${ready ? 'border-orange/50 bg-orange/[0.07]' : 'border-white/[0.07] bg-void/40'}`}>
-              <div className="min-w-0 flex-1">
-                <p className={`font-bold ${q.claimed ? 'text-ink-muted' : ''}`}>{a.quests.names[q.id]?.(num(q.target))}</p>
-                <div className="mt-2 flex items-center gap-3"><div className="flex-1"><Bar value={q.value} target={q.target} done={q.claimed} /></div><span dir="ltr" className="shrink-0 text-xs text-ink-muted">{num(q.value)} / {num(q.target)}</span></div>
-              </div>
-              {ready
-                ? <button type="button" disabled={busy} onClick={collect(q.id)} className="btn-primary shrink-0 !px-3 !py-2 !text-xs !tracking-normal">{a.quests.claim(num(q.xp))}</button>
-                : <span className={`shrink-0 text-sm font-extrabold ${q.claimed ? 'flex items-center gap-1 text-mint' : 'text-ink-muted'}`}>{q.claimed ? <><Check className="h-4 w-4" /> {a.quests.claimed}</> : <span dir="ltr">+{num(q.xp)} XP</span>}</span>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-// ── Badges and the latest XP ────────────────────────────────────────────
-
-function Badges({ me }: { me: ArenaMe }) {
-  const a = useArenaText();
-  const { num, lang } = useI18n();
-  const when = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  const name = (id: string) => {
-    if (!id.startsWith('season-')) return a.badges.names[id] ?? '';
-    const [, season, year] = id.split('-');
-    return `${a.season.names[season as keyof typeof a.season.names]} ${year}`;
-  };
-  const text = (r: ArenaMe['recent'][number]) =>
-    r.kind === 'EPISODE' ? (r.anime ? (r.anime.episode === null ? isolate(r.anime.title) : a.badges.entry.episode(isolate(r.anime.title), num(r.anime.episode))) : '')
-    : r.kind === 'QUEST' ? (me.daily.items.concat(me.weekly.items).find((q) => q.id === r.quest) ? a.quests.names[r.quest!]!(num(me.daily.items.concat(me.weekly.items).find((q) => q.id === r.quest)!.target)) : '')
-    : r.kind === 'DUEL' ? a.badges.entry.DUEL(r.other ? isolate(r.other) : '')
-    : a.badges.entry[r.kind];
-  const icon = { EPISODE: '🎬', TRIVIA: '🧠', DUEL: '⚔️', QUEST: '🎁', SEASON: me.season.badge };
-  return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <section className="panel p-5 sm:p-6">
-        <div className="flex items-baseline justify-between"><h2 className="text-xl font-black">{a.badges.title}</h2><span className="text-sm font-bold text-ink-muted">{a.badges.of(num(me.badges.filter((b) => b.earned).length), num(me.badges.length))}</span></div>
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {me.badges.map((b) => (
-            <li key={b.id} className={`flex flex-col items-center rounded-2xl border p-4 text-center ${b.earned ? 'border-orange/40 bg-orange/[0.08]' : 'border-white/[0.07] bg-void/40'}`}>
-              <span className={`text-4xl ${b.earned ? '' : 'opacity-40 grayscale'}`}>{b.emoji}</span>
-              <span className="mt-2 text-sm font-bold leading-snug">{name(b.id)}</span>
-              {!b.earned && <div className="mt-auto w-full pt-3"><Bar value={b.value} target={b.target} /><p dir="ltr" className="mt-1 text-xs text-ink-muted">{num(b.value)} / {num(b.target)}</p></div>}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="panel p-5 sm:p-6">
-        <h2 className="text-xl font-black">{a.badges.recent}</h2>
-        {me.recent.length ? (
-          <ul className="mt-2 divide-y divide-white/[0.06]">
-            {me.recent.map((r) => (
-              <li key={r.at + r.kind + r.quest} className="flex items-center gap-3 py-2.5">
-                <span className="text-xl" aria-hidden="true">{icon[r.kind]}</span>
-                <span className="min-w-0 flex-1"><span className="block text-sm font-bold leading-snug">{text(r)}</span><span className="text-xs text-ink-muted">{when.format(new Date(r.at))}</span></span>
-                <span dir="ltr" className="shrink-0 text-sm font-extrabold text-plasma">+{num(r.xp)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="mt-2 text-sm text-ink-muted">{a.badges.noRecent}</p>}
-      </section>
-    </div>
   );
 }
 
@@ -296,6 +150,7 @@ function DuelView() {
     <div className="mx-auto max-w-xl">
       <section className="panel-glow p-5 text-center sm:p-8" data-testid="duel">
         <p className="text-sm font-bold text-cyan">{a.duel.page}</p>
+        {duel.topic !== 'mixed' && <p className="mt-1 text-sm text-ink-muted">{a.duel.topic(a.trivia.topics[duel.topic])}</p>}
         {!duel.joined ? (
           <>
             <div className="mt-5 flex justify-center"><PersonIcon person={duel.other} size={88} /></div>
@@ -330,12 +185,13 @@ function DuelView() {
               {back}
               {running && !duel.started && <button type="button" className="btn-ghost" disabled={busy} onClick={decline}>{invited ? a.duel.decline : a.duel.cancel}</button>}
               {duel.myTurn && <button type="button" className="btn-primary" disabled={busy} onClick={play}>{duel.started ? a.duel.resume : a.duel.play}</button>}
-              {!running && duel.other && <button type="button" className="btn-primary" disabled={busy} onClick={() => run(async () => navigate(`/app/arena/duel/${(await arenaApi.challenge(duel.other!.id)).id}`))}>{a.duel.again}</button>}
+              {duel.state === 'FINISHED' && duel.me && <button type="button" className="btn-ghost" disabled={busy} onClick={play}>{a.daily.review}</button>}
+              {!running && duel.other && <button type="button" className="btn-primary" disabled={busy} onClick={() => run(async () => navigate(`/app/arena/duel/${(await arenaApi.challenge(duel.other!.id, duel.topic)).id}`))}>{a.duel.again}</button>}
             </div>
           </>
         )}
       </section>
-      {round && <RoundPlayer key={round.id} round={round} note={duel.theyPlayed ? undefined : a.duel.hiddenScore} onClose={() => { close(); void load(); }} onFinished={() => { void load(); void refresh(); }} />}
+      {round && <RoundPlayer key={round.id} round={round} note={duel.theyPlayed || duel.state === 'FINISHED' ? undefined : a.duel.hiddenScore} onClose={() => { close(); void load(); }} onFinished={() => { void load(); void refresh(); }} />}
     </div>
   );
 }
@@ -343,9 +199,11 @@ function DuelView() {
 function Side({ name, person, score, played, won, online }: { name: string; person: Duel['other']; score: Duel['me']; played: boolean; won: boolean; online?: boolean }) {
   const a = useArenaText();
   const { num } = useI18n();
+  const [open, setOpen] = useState(false);
   return (
     <div className="flex min-w-0 flex-col items-center">
-      <span className={`rounded-full p-1 ${won ? 'bg-gradient-to-br from-plasma to-orange' : 'bg-white/10'}`}><PersonIcon person={person} size={72} online={online} /></span>
+      <button type="button" disabled={!person} onClick={() => setOpen(true)} aria-label={person ? a.player.open(person.name) : undefined} className={`rounded-full p-1 ${won ? 'bg-gradient-to-br from-plasma to-orange' : 'bg-white/10 enabled:hover:bg-white/25'}`}><PersonIcon person={person} size={72} online={online} /></button>
+      {open && person && <PlayerDialog person={person} onClose={() => setOpen(false)} />}
       <span className="mt-2 line-clamp-2 max-w-full break-words font-extrabold"><bdi>{name}</bdi></span>
       {score ? <><span className="mt-1 text-lg font-black">{a.duel.points(num(score.points))}</span><span className="text-xs text-ink-muted">{a.duel.right(num(score.correct))}</span></>
         : <span className={`mt-1 text-sm font-bold ${played ? 'text-mint' : 'text-ink-muted'}`}>{person ? (played ? a.duel.played : a.duel.notPlayed) : ''}</span>}

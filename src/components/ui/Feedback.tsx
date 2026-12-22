@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<ToastFn>((text) => {
     const id = Date.now() + Math.random();
     setToasts((l) => [...l, { id, text }]);
-    window.setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), 3200);
+    window.setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), Math.max(3200, text.length * 65));
   }, []);
   return (
     <ToastCtx.Provider value={show}>

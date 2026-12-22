@@ -5,7 +5,8 @@ import { communityApi, type GroupDetail, type GroupInput, type Visibility } from
 import { useCommunityText } from '@/i18n/community';
 import { Alert, Spinner } from '@/components/ui/Feedback';
 import { Field, TextArea, TextInput } from '@/components/ui/Field';
-import { Dialog, EmojiGrid, GroupIcon, preparePicture, useChatError } from './parts';
+import { preparePicture } from '@/lib/images';
+import { Dialog, EmojiGrid, GroupIcon, useChatError } from './parts';
 
 export function GroupForm({ group, onClose, onSaved }: { group?: GroupDetail; onClose: () => void; onSaved: (g: GroupDetail) => void }) {
   const t = useCommunityText();
@@ -20,14 +21,17 @@ export function GroupForm({ group, onClose, onSaved }: { group?: GroupDetail; on
 
   const pickPhoto = async (f?: File) => {
     if (!f) return;
+    setBusy(true);
     try {
-      const photo = await preparePicture(f);
+      const photo = await preparePicture(f, 800);
       if (local.current) URL.revokeObjectURL(local.current);
       setPreview((local.current = URL.createObjectURL(photo)));
       setV((x) => ({ ...x, photo }));
       setError('');
-    } catch {
-      setError(t.chat.badPicture);
+    } catch (e) {
+      setError(say(e));
+    } finally {
+      setBusy(false);
     }
   };
   const submit = async (e: FormEvent) => {

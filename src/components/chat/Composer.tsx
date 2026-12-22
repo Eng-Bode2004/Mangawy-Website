@@ -1,22 +1,30 @@
 // Where a message is written: text, emoji, a picture, a reply or an edit.
 import { ImagePlus, Pencil, Reply, Send, Smile, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { communityApi, type ChatMessage } from '@/api/community';
 import { useCommunityText } from '@/i18n/community';
 import type { Outgoing } from '@/lib/community';
-import { useToast } from '@/components/ui/Feedback';
-import { EmojiGrid, preparePicture } from './parts';
+import { Spinner, useToast } from '@/components/ui/Feedback';
+import { preparePicture } from '@/lib/images';
+import { EmojiGrid, useChatError } from './parts';
 
 /** Unsent text per group, kept while the site is open. */
 const drafts = new Map<string, string>();
 
-export function Composer({ groupId, meId, replyTo, editing, onCancel, onSend, onEdit }: {
-  groupId: string; meId: string; replyTo: ChatMessage | null; editing: ChatMessage | null; onCancel: () => void; onSend: (m: Outgoing) => void; onEdit: (m: ChatMessage, text: string) => void;
+export interface ComposerHandle {
+  /** Puts a picture in the message being written (dropped on the conversation). */
+  attach: (f?: File | null) => void;
+}
+
+export function Composer({ ref, groupId, meId, replyTo, editing, onCancel, onSend, onEdit }: {
+  ref?: Ref<ComposerHandle>; groupId: string; meId: string; replyTo: ChatMessage | null; editing: ChatMessage | null; onCancel: () => void; onSend: (m: Outgoing) => void; onEdit: (m: ChatMessage, text: string) => void;
 }) {
   const t = useCommunityText();
   const toast = useToast();
+  const say = useChatError();
   const [text, setText] = useState(() => drafts.get(groupId) ?? '');
   const [picture, setPicture] = useState<{ blob: Blob; url: string } | null>(null);
+  const [opening, setOpening] = useState(false);
   const [emoji, setEmoji] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -47,6 +55,7 @@ export function Composer({ groupId, meId, replyTo, editing, onCancel, onSend, on
   };
   const attach = async (f?: File | null) => {
     if (!f || editing) return;
+    setOpening(true);
     try {
       const blob = await preparePicture(f);
       setPicture((p) => {
@@ -54,10 +63,13 @@ export function Composer({ groupId, meId, replyTo, editing, onCancel, onSend, on
         return { blob, url: URL.createObjectURL(blob) };
       });
       box.current?.focus();
-    } catch {
-      toast(t.chat.badPicture);
+    } catch (e) {
+      toast(say(e));
+    } finally {
+      setOpening(false);
     }
   };
+  useImperativeHandle(ref, () => ({ attach: (f) => void attach(f) }));
   const dropPicture = () => {
     if (picture) URL.revokeObjectURL(picture.url);
     setPicture(null);
@@ -69,7 +81,8 @@ export function Composer({ groupId, meId, replyTo, editing, onCancel, onSend, on
       else onCancel();
       return;
     }
-    if (!body && !picture) return;
+    // The picture is still being opened: sending now would leave it out.
+    if (opening || (!body && !picture)) return;
     onSend({ text: body, file: picture?.blob, replyTo });
     dropPicture();
     drafts.delete(groupId);
@@ -107,7 +120,7 @@ export function Composer({ groupId, meId, replyTo, editing, onCancel, onSend, on
       {emoji && <div className="mb-2 max-h-48 slim-scroll overflow-y-auto rounded-2xl border border-white/10 bg-void/70 p-2"><EmojiGrid onPick={insert} /></div>}
       <form className="flex items-end gap-1" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <button type="button" onClick={() => setEmoji(!emoji)} aria-expanded={emoji} aria-label={t.chat.emoji} className={`${round} ${emoji ? 'text-orange' : 'text-ink-muted hover:text-ink'}`}><Smile className="h-6 w-6" /></button>
-        {!editing && <button type="button" onClick={() => file.current?.click()} aria-label={t.chat.attach} className={`${round} text-ink-muted hover:text-ink`}><ImagePlus className="h-6 w-6" /></button>}
+        {!editing && <button type="button" onClick={() => file.current?.click()} aria-label={t.chat.attach} disabled={opening} className={`${round} text-ink-muted hover:text-ink`}>{opening ? <Spinner /> : <ImagePlus className="h-6 w-6" />}</button>}
         <input ref={file} type="file" accept="image/*" hidden data-testid="chat-picture" onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ''; }} />
         <textarea
           ref={box}
@@ -126,7 +139,7 @@ export function Composer({ groupId, meId, replyTo, editing, onCancel, onSend, on
           aria-label={t.chat.placeholder}
           className="slim-scroll max-h-40 min-h-[2.75rem] flex-1 resize-none rounded-3xl border border-white/10 bg-void/60 px-4 py-2 text-base text-ink placeholder:text-ink-muted focus:border-cyan/60 focus:outline-none"
         />
-        <button type="submit" disabled={!text.trim() && !picture} aria-label={editing ? t.form.save : t.chat.send} className={`${round} bg-gradient-to-br from-plasma to-orange text-void disabled:opacity-40`}><Send className="h-5 w-5 rtl:-scale-x-100" /></button>
+        <button type="submit" disabled={opening || (!text.trim() && !picture)} aria-label={editing ? t.form.save : t.chat.send} className={`${round} bg-gradient-to-br from-plasma to-orange text-void disabled:opacity-40`}><Send className="h-5 w-5 rtl:-scale-x-100" /></button>
       </form>
     </div>
   );

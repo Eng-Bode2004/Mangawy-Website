@@ -55,7 +55,8 @@ can find in Discover, and private ones joined only with an invite link
 Code: `src/lib/community.ts`, `src/api/community.ts`, `src/components/chat/`.
 
 **Arena** (`/app/arena`) shows what the server counted: level, XP, streak, quests, season
-event, badges, leaderboards, trivia and duels (`/app/arena/duel/<id>` is the link to share).
+event, badges, player and group rankings, trivia (daily challenge, own rounds, survival) and
+duels (`/app/arena/duel/<id>` is the link to share).
 The website never works out XP itself.
 Code: `src/lib/arena.ts`, `src/api/arena.ts`, `src/components/arena/`.
 

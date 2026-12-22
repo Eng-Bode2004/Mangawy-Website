@@ -5,6 +5,7 @@ import type { GroupCard, Person } from '@/api/community';
 import { LiveError } from '@/api/live';
 import { useCommunityText } from '@/i18n/community';
 import { useI18n } from '@/i18n/I18nProvider';
+import { PictureError } from '@/lib/images';
 
 const COLORS = ['#FF7A1A', '#00E5FF', '#FF2E88', '#3DFF9A', '#FFB347', '#9D7BFF', '#5AA9FF', '#FF8FAB'];
 /** Always the same colour for the same person or group. */
@@ -50,7 +51,7 @@ export function useMembersText() {
 export function useChatError() {
   const t = useCommunityText();
   const { t: common } = useI18n();
-  return (e: unknown) => (e instanceof LiveError && (t.errors[String(e.details?.reason)] ?? t.errors[e.code])) || common.common.error;
+  return (e: unknown) => (e instanceof PictureError ? t.errors[`PICTURE_${e.reason.toUpperCase()}`] : undefined) || (e instanceof LiveError && (t.errors[String(e.details?.reason)] ?? t.errors[e.code])) || common.common.error;
 }
 
 /** A window over the page; Escape or a press outside closes it. */
@@ -153,11 +154,4 @@ export function EmojiGrid({ onPick, picked }: { onPick: (e: string) => void; pic
       ))}
     </div>
   );
-}
-
-/** A picked picture, made small enough to send (3 MB at most on the server). */
-export async function preparePicture(file: File): Promise<Blob> {
-  const { shrinkImage } = await import('@/lib/images');
-  const [head = '', data = ''] = (await shrinkImage(file, 1600, 0.82)).split(',');
-  return new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: /^data:([^;,]+)/.exec(head)?.[1] ?? 'image/jpeg' });
 }

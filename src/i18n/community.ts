@@ -76,7 +76,6 @@ const en = {
     replyingTo: (name: string) => `Replying to ${name}`,
     editing: 'Edit message',
     pictureFailed: 'Picture couldn’t load. Tap to try again.',
-    badPicture: 'This file isn’t a picture we can send.',
     status: { sending: 'Sending', sent: 'Sent', read: 'Read by everyone' },
   },
   menu: {
@@ -144,6 +143,11 @@ const en = {
     RATE_LIMITED: 'You’re going too fast. Wait a moment, then try again.',
     NOT_FOUND: 'This is no longer available.',
     NETWORK: 'Mangawy servers are not reachable. Check your connection.',
+    PICTURE_TYPE: 'We can’t open this file. Pick a JPG, PNG, WebP or GIF picture.',
+    PICTURE_HEIC: 'This is an iPhone HEIC photo, which this browser can’t open. Save it as JPG, or send a screenshot of it.',
+    PICTURE_BIG: 'This picture is too big. Pick one under 3 MB.',
+    PICTURE_TOO_BIG: 'This picture is too big. Pick one under 3 MB.',
+    STORAGE_UNAVAILABLE: 'Pictures can’t be saved right now. Try again in a few minutes.',
   } as Record<string, string>,
 };
 type Text = typeof en;
@@ -224,7 +228,6 @@ const ar: Text = {
     replyingTo: (name) => `رد على ${name}`,
     editing: 'عدّل الرسالة',
     pictureFailed: 'الصورة محمّلتش. دوس عشان تجرّب تاني.',
-    badPicture: 'الملف ده مش صورة نقدر نبعتها.',
     status: { sending: 'بتتبعت', sent: 'اتبعتت', read: 'الكل قراها' },
   },
   menu: {
@@ -292,6 +295,11 @@ const ar: Text = {
     RATE_LIMITED: 'بالراحة شوية. استنى لحظة وجرّب تاني.',
     NOT_FOUND: 'ده مبقاش موجود.',
     NETWORK: 'مش عارفين نوصل لسيرفرات مانجاوي. شوف النت عندك.',
+    PICTURE_TYPE: 'مش عارفين نفتح الملف ده. اختار صورة JPG أو PNG أو WebP أو GIF.',
+    PICTURE_HEIC: 'دي صورة آيفون HEIC والمتصفح ده مش بيفتحها. احفظها JPG أو ابعت سكرين شوت منها.',
+    PICTURE_BIG: 'الصورة دي كبيرة أوي. اختار واحدة أقل من 3 ميجا.',
+    PICTURE_TOO_BIG: 'الصورة دي كبيرة أوي. اختار واحدة أقل من 3 ميجا.',
+    STORAGE_UNAVAILABLE: 'مش عارفين نحفظ الصور دلوقتي. جرّب تاني بعد كام دقيقة.',
   },
 };
 
