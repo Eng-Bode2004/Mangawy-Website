@@ -280,6 +280,159 @@
   }
 }
 
+/* ── Welcome tour (components/tour) ── */
+.tour-back,
+.tour-lines,
+.tour-dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tour-back {
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, color-mix(in srgb, var(--c) 42%, transparent), transparent 75%), #05060a;
+  transition: background 0.6s;
+}
+/* Manga speed lines, clear in the middle. */
+.tour-lines {
+  inset: -30%;
+  opacity: 0.16;
+  background: repeating-conic-gradient(from 0deg, #fff 0deg 0.7deg, transparent 0.7deg 5deg, #fff 5deg 5.3deg, transparent 5.3deg 9deg);
+  mask-image: radial-gradient(circle, transparent 26%, black 62%);
+  animation: tour-spin 140s linear infinite;
+}
+.tour-dots {
+  opacity: 0.22;
+  background-image: radial-gradient(var(--c) 22%, transparent 24%);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(to top, black, transparent 55%);
+}
+.tour-pop {
+  animation: tour-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.tour-enter {
+  animation: tour-enter 0.55s cubic-bezier(0.2, 1.1, 0.3, 1) both;
+}
+.tour-join {
+  animation: tour-join 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.crew {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+}
+.crew-idle {
+  transform-origin: bottom;
+  animation: crew-breathe 3.6s ease-in-out infinite;
+}
+.crew-eye,
+.crew-wave,
+.crew-prop,
+.crew-pop {
+  transform-box: fill-box;
+}
+.crew-eye {
+  transform-origin: 50% 60%;
+  animation: crew-blink 4.6s infinite;
+}
+.crew-mouth-open {
+  animation: crew-talk 0.26s steps(1) infinite;
+}
+.crew-mouth-shut {
+  animation: crew-talk 0.26s steps(1) -0.13s infinite;
+}
+.crew-wave {
+  transform-origin: 20% 100%;
+  animation: crew-wave 1.5s ease-in-out infinite;
+}
+.crew-prop {
+  transform-origin: 50% 100%;
+  animation: crew-prop 3.6s ease-in-out infinite;
+}
+.crew-pop {
+  transform-origin: 0% 100%;
+  animation: crew-pop 2.8s ease-in-out infinite;
+}
+.crew-glow {
+  animation: crew-glow 2.2s ease-in-out infinite;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tour-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tour-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+@keyframes tour-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-70px) scale(0.94);
+  }
+}
+@keyframes tour-join {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+@keyframes crew-breathe {
+  50% {
+    transform: translateY(3px) scaleY(0.988);
+  }
+}
+@keyframes crew-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes crew-talk {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes crew-wave {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes crew-prop {
+  50% {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+@keyframes crew-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+@keyframes crew-glow {
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* Scroll reveal for landing sections (useReveal). Uses the separate
    `translate` property so hover transforms on cards keep working. */
 [data-reveal] {

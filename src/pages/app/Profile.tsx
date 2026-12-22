@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Camera, LogOut, Store, Trash2 } from 'lucide-react';
+import { Camera, LogOut, Play, Store, Trash2 } from 'lucide-react';
 import { api, shopApi } from '@/api';
 import { ANIME, MANGA, animeById } from '@/data/catalog';
 import { live } from '@/api/live';
@@ -14,11 +14,33 @@ import { shrinkImage } from '@/lib/images';
 import { useShoppingText } from '@/i18n/shopping';
 import { NeedsAccount, useShopError } from '@/components/shop/common';
 import { Avatar } from '@/components/app/Avatar';
+import { Character } from '@/components/tour/Crew';
+import { useTourText } from '@/i18n/tour';
+import { tour } from '@/lib/tour';
 import { AnimeCard, SectionTitle } from '@/components/app/TitleCards';
 import { Field, TextInput } from '@/components/ui/Field';
 import { Alert, Spinner, useToast } from '@/components/ui/Feedback';
 
 const BADGES = ['👒', '⚔️', '🔥', '🌸', '🐉', '🍥', '🏴‍☠️', '🎧'];
+
+/** Plays the welcome tour again. */
+function CrewCard() {
+  const x = useTourText().replay;
+  return (
+    <section className="panel mt-10 flex flex-col overflow-hidden px-6 pt-6 sm:flex-row sm:items-end sm:gap-6 sm:pt-4">
+      <div className="flex-1 sm:self-center sm:pb-4">
+        <h2 className="font-display text-xl font-black">{x.title}</h2>
+        <p className="mt-1 text-ink-muted">{x.copy}</p>
+        <button type="button" className="btn-ghost mt-4" onClick={() => tour.play('fan')} data-testid="tour-replay"><Play className="h-4 w-4" /> {x.button}</button>
+      </div>
+      <div className="mt-4 flex justify-center sm:mt-0">
+        <Character id="hana" mood="happy" className="-me-6 h-32 w-auto" />
+        <Character id="mawy" className="relative z-10 h-36 w-auto" />
+        <Character id="ryu" className="-ms-6 h-32 w-auto" />
+      </div>
+    </section>
+  );
+}
 
 /** Any account can open a shop; an admin checks it before it appears. */
 function OpenShop() {
@@ -196,6 +218,7 @@ export function Profile() {
           </ul>
         </section>
       )}
+      <CrewCard />
       {account.role === 'user' && <OpenShop />}
     </div>
   );

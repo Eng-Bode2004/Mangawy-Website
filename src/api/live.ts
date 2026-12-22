@@ -27,6 +27,8 @@ export interface LiveMe {
     gender?: 'MALE' | 'FEMALE' | 'UNSPECIFIED' | null;
   } | null;
   roles: string[];
+  /** toursSeen is missing on older backends. */
+  preferences?: { toursSeen?: string[] } | null;
 }
 
 interface Tokens {
@@ -233,6 +235,12 @@ class LiveAccount {
     const r = await this.request<{ profile?: LiveMe['profile'] } & NonNullable<LiveMe['profile']>>('PATCH', '/me/profile', patch);
     if (this.me) this.me = { ...this.me, profile: { ...this.me.profile, ...(r.profile ?? r) } };
     this.emit();
+  }
+
+  /** Remembers for the account that a welcome tour was seen. */
+  async tourSeen(tourSeen: 'fan' | 'shop') {
+    const preferences = await this.request<LiveMe['preferences']>('PATCH', '/me/preferences', { tourSeen });
+    if (this.me) this.me = { ...this.me, preferences };
   }
 
   /** True when the sign-up profile questions still need answers. */

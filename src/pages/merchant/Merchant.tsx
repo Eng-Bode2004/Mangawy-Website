@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
-import {
+import { CircleHelp,
   AlertTriangle,
   BadgeCheck,
   Clock,
@@ -20,6 +20,9 @@ import {
 } from 'lucide-react';
 import { api, shopApi, SHOP_CATEGORIES, type ItemInput, type Shop, type ShopItem } from '@/api';
 import { ANIME, MANGA } from '@/data/catalog';
+import { TourHost } from '@/components/tour/TourHost';
+import { useTourText } from '@/i18n/tour';
+import { tour } from '@/lib/tour';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession, useSignOut } from '@/lib/session';
 import { useApi } from '@/hooks/useApi';
@@ -38,6 +41,7 @@ import { ShopForm, emptyShop } from '@/components/merchant/ShopForm';
 export function MerchantShell() {
   const { t } = useI18n();
   const signOut = useSignOut();
+  const { replay } = useTourText();
   const link = ({ isActive }: { isActive: boolean }) => `flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${isActive ? 'bg-orange/15 text-ink' : 'text-ink-muted hover:text-ink'}`;
   return (
     <div className="min-h-screen">
@@ -54,6 +58,7 @@ export function MerchantShell() {
           </nav>
           <div className="flex items-center gap-2">
             <LangToggle />
+            <button type="button" onClick={() => tour.play('shop')} className="grid h-10 w-10 place-items-center rounded-xl border border-edge text-ink-muted hover:text-ink" aria-label={replay.button} title={replay.button} data-testid="tour-replay"><CircleHelp className="h-4 w-4" /></button>
             <button type="button" onClick={() => void signOut()} className="grid h-10 w-10 place-items-center rounded-xl border border-edge text-ink-muted hover:text-magenta" aria-label={t.app.signOut}><LogOut className="h-4 w-4 rtl:-scale-x-100" /></button>
           </div>
         </div>
@@ -61,6 +66,7 @@ export function MerchantShell() {
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
         <NeedsAccount><Outlet /></NeedsAccount>
       </main>
+      <TourHost kind="shop" home="/merchant" />
     </div>
   );
 }

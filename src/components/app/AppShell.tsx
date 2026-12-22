@@ -14,6 +14,7 @@ import { levelFor } from '@/data/ranking';
 import { Logo } from '@/components/ui/Logo';
 import { LangToggle } from '@/components/ui/LangToggle';
 import { useToast } from '@/components/ui/Feedback';
+import { TourHost } from '@/components/tour/TourHost';
 import { Avatar } from './Avatar';
 
 export function useNav() {
@@ -238,6 +239,7 @@ export function AppShell() {
       </nav>
 
       <LiveNews />
+      <TourHost kind="fan" home="/app" />
       {/* Its button would cover the message box. */}
       {!inChat && <MawyChat />}
     </div>
