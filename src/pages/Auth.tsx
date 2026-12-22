@@ -88,7 +88,7 @@ function OrLine({ text }: { text: string }) {
  * Google sign-up / log-in. A new otaku (or one who never answered the profile
  * questions) goes to /welcome next; others go where they were heading.
  */
-function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSearchParams) {
+function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSearchParams, role: 'user' | 'merchant' = 'user') {
   const { t, lang } = useI18n();
   const { setAccount } = useSession();
   const navigate = useNavigate();
@@ -99,7 +99,7 @@ function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSe
     setBusy(true);
     setError(undefined);
     try {
-      const r = await signInWithGoogle(idToken, lang);
+      const r = await signInWithGoogle(idToken, lang, role);
       if ('twoFactor' in r) return onTwoFactor(r.twoFactor);
       navigate(r.profileNeeded ? withNext('/welcome', params) : nextPage(params) ?? homeFor(r.session.account), { replace: true });
       setAccount(r.session.account);
@@ -207,8 +207,8 @@ export function SignupPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // Google accounts with two-step sign-in finish on the log-in page.
-  const google = useGoogleSignIn(() => navigate(withNext('/login', params), { replace: true }), params);
   const role = params.get('role') === 'merchant' ? 'merchant' : params.get('role') === 'user' ? 'user' : null;
+  const google = useGoogleSignIn(() => navigate(withNext('/login', params), { replace: true }), params, role ?? 'user');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -279,14 +279,14 @@ export function SignupPage() {
       <p className="hud-label">{c.tag}</p>
       <h1 className="mt-2 font-display text-3xl font-black sm:text-4xl">{role === 'merchant' ? t.auth.signupMerchantTitle : t.auth.signupUserTitle}</h1>
       <p className="mt-2 text-ink-muted">{role === 'merchant' ? t.auth.signupMerchantCopy : t.auth.signupUserCopy}</p>
-      {role === 'user' && googleEnabled && (
+      {googleEnabled && (
         <div className="mt-8">
           {google.error && <div className="mb-3"><Alert>{google.error}</Alert></div>}
           {google.busy ? <div className="flex justify-center py-2"><Spinner /></div> : <GoogleButton lang={lang} context="signup" onToken={google.onToken} onError={google.onError} />}
           <OrLine text={t.auth.google.or} />
         </div>
       )}
-      <form onSubmit={submit} className={`${role === 'user' && googleEnabled ? '' : 'mt-8 '}space-y-5`} noValidate>
+      <form onSubmit={submit} className={`${googleEnabled ? '' : 'mt-8 '}space-y-5`} noValidate>
         {error && !error.field && <Alert>{error.text}</Alert>}
         <Field label={role === 'merchant' ? t.auth.ownerName : t.auth.name} error={error?.field === 'name' ? error.text : undefined}>
           <TextInput value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required invalid={error?.field === 'name'} />

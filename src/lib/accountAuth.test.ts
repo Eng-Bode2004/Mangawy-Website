@@ -30,6 +30,17 @@ beforeEach(() => {
   vi.stubGlobal('sessionStorage', new MemoryStorage());
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (down) throw new TypeError('offline');
+    if (url.endsWith('/auth/oauth/google')) {
+      // The test's Google token is the email itself.
+      const { idToken, accountType: kind } = JSON.parse(init.body as string);
+      const isNewUser = !server.has(idToken);
+      if (isNewUser) {
+        server.set(idToken, '');
+        if (kind === 'MERCHANT') merchants.add(idToken);
+      }
+      const roles = merchants.has(idToken) ? ['MERCHANT', 'USER'] : ['USER'];
+      return reply(200, { accessToken: 'a', refreshToken: 'r', isNewUser, me: { user: { id: idToken, username: 'neo', email: idToken, accountStatus: 'ACTIVE' }, roles } });
+    }
     const { email, password, accountType } = JSON.parse((init.body as string) ?? '{}');
     if (url.endsWith('/auth/register') && accountType === 'MERCHANT' && !server.has(email)) merchants.add(email);
     const tokens = { accessToken: 'a', refreshToken: 'r', me: { user: { id: email, username: 'neo', email, accountStatus: 'ACTIVE' }, roles: merchants.has(email) ? ['MERCHANT', 'USER'] : ['USER'] } };
@@ -140,5 +151,20 @@ describe('signing in', () => {
     expect(await api.session()).toBeNull();
     await expect(auth.signInEverywhere(email, 'demo-password')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     expect(server.size).toBe(0);
+  });
+});
+
+describe('Google sign-up', () => {
+  it('makes a shop owner from the shop-owner page, without the otaku questions', async () => {
+    const { auth } = await load();
+    const r = await auth.signInWithGoogle('shop@example.com', 'ar', 'merchant');
+    expect(r).toMatchObject({ session: { account: { role: 'merchant' } }, profileNeeded: false });
+    expect(merchants.has('shop@example.com')).toBe(true);
+  });
+
+  it('makes an otaku by default, who answers the profile questions', async () => {
+    const { auth } = await load();
+    expect(await auth.signInWithGoogle('fan@example.com', 'ar')).toMatchObject({ session: { account: { role: 'user' } }, profileNeeded: true });
+    expect(merchants.has('fan@example.com')).toBe(false);
   });
 });

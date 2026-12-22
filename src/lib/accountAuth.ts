@@ -53,11 +53,14 @@ export async function finishTwoFactor(challenge: string, code: string, email: st
 const randomSecret = () => `${crypto.randomUUID()}${crypto.randomUUID()}`;
 const liveEmail = () => live.email ?? '';
 
-/** Signs up or logs in with Google. `profileNeeded` sends a new otaku to the profile questions. */
-export async function signInWithGoogle(idToken: string, language: string): Promise<{ twoFactor: string } | { session: Session; profileNeeded: boolean }> {
-  const r = await live.signInWithGoogle(idToken, language);
+/**
+ * Signs up or logs in with Google. A new account is an otaku or, from the shop-owner
+ * sign-up, a shop owner. `profileNeeded` sends an otaku to the profile questions.
+ */
+export async function signInWithGoogle(idToken: string, language: string, role: Role = 'user'): Promise<{ twoFactor: string } | { session: Session; profileNeeded: boolean }> {
+  const r = await live.signInWithGoogle(idToken, language, role === 'merchant' ? 'MERCHANT' : 'USER');
   if ('twoFactor' in r) return r;
-  const profileNeeded = r.isNewUser || live.needsProfile;
+  const profileNeeded = live.role === 'user' && (r.isNewUser || live.needsProfile);
   if (profileNeeded) welcomeNext.set();
   return { session: await linkLocal(liveEmail(), randomSecret(), liveName()), profileNeeded };
 }

@@ -201,12 +201,12 @@ class LiveAccount {
     this.emit();
   }
 
-  /** Sign up or log in with a Google ID token (from Google's button). */
-  async signInWithGoogle(idToken: string, language: string): Promise<{ twoFactor: string } | { isNewUser: boolean }> {
+  /** Sign up or log in with a Google ID token (from Google's button). A new account gets `accountType`. */
+  async signInWithGoogle(idToken: string, language: string, accountType: 'USER' | 'MERCHANT' = 'USER'): Promise<{ twoFactor: string } | { isNewUser: boolean }> {
     const r = await this.request<(Tokens & { isNewUser?: boolean }) | { twoFactorRequired: true; challengeToken: string }>(
       'POST',
       '/auth/oauth/google',
-      { idToken, accountType: 'USER', language, deviceName: 'Mangawy website' },
+      { idToken, accountType, language, deviceName: 'Mangawy website' },
       { auth: false },
     );
     if ('twoFactorRequired' in r) return { twoFactor: r.challengeToken };
