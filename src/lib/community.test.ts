@@ -37,6 +37,11 @@ describe('the list of groups', () => {
     expect(applyToGroups([group()], { type: 'removed', groupId: 'g1' }, 'me', null)).toEqual([]);
     expect(applyToGroups([group()], { type: 'message', groupId: 'new', message: message() }, 'me', null)).toBeNull();
   });
+
+  test('leaves the groups alone when the news is about a duel', () => {
+    const before = [group()];
+    expect(applyToGroups(before, { type: 'arena', duelId: 'd1', what: 'played' }, 'me', null)).toBe(before);
+  });
 });
 
 describe('messages on screen', () => {

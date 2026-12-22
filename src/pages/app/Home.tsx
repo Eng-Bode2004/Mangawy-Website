@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookText, Building2, ImageUp, Info, Mic, Play, Sparkles, Star, Trophy, UserRound, Zap } from 'lucide-react';
 import { shopApi } from '@/api';
 import { catalogApi, type AnimeCard, type AnimeDetails } from '@/api/live';
-import { ANIME, MANGA } from '@/data/catalog';
-import { WEEKLY_CHALLENGES, challengeProgress, levelFor } from '@/data/ranking';
+import { MANGA } from '@/data/catalog';
+import { levelFor } from '@/data/ranking';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession } from '@/lib/session';
-import { useProgress } from '@/lib/progress';
+import { useArena } from '@/lib/arena';
 import { useApi } from '@/hooks/useApi';
 import { MangaCard, SectionTitle } from '@/components/app/TitleCards';
 import { Cover } from '@/components/ui/Cover';
@@ -124,13 +124,12 @@ function Spotlight() {
 function PlayerBar() {
   const { t, num } = useI18n();
   const { account } = useSession();
-  const { progress, version } = useProgress();
-  void version;
-  const xp = progress.xp();
+  const { me } = useArena();
+  const xp = me?.xp ?? 0;
   const lv = levelFor(xp);
   const hour = new Date().getHours();
   const hello = hour < 12 ? t.home.morning : hour < 18 ? t.home.afternoon : t.home.evening;
-  const challengesDone = WEEKLY_CHALLENGES.filter((c) => challengeProgress(c, progress, ANIME) >= c.target).length;
+  const quests = me?.weekly.items ?? [];
   return (
     <section className="panel mt-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-5">
       <div className="min-w-0 flex-1">
@@ -147,7 +146,7 @@ function PlayerBar() {
           <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-white/10">
             <span className="block h-full rounded-full bg-gradient-to-r from-plasma via-orange to-magenta shadow-[0_0_12px_rgba(255,122,26,.8)]" style={{ width: `${lv.progress * 100}%` }} />
           </span>
-          <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted"><Trophy className="h-3.5 w-3.5 text-plasma" /> {t.home.challenges(num(challengesDone), num(WEEKLY_CHALLENGES.length))}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted"><Trophy className="h-3.5 w-3.5 text-plasma" /> {me ? t.home.challenges(num(quests.filter((q) => q.value >= q.target).length), num(quests.length)) : '…'}</span>
         </span>
       </Link>
     </section>

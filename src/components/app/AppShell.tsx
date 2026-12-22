@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BookOpen, Compass, Film, History, Home, LogOut, Menu, MessagesSquare, Package, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
 import { useShoppingText } from '@/i18n/shopping';
@@ -8,10 +8,12 @@ import { useCommunityText } from '@/i18n/community';
 import { useCommunityConnection, useUnread } from '@/lib/community';
 import { MawyChat } from './MawyChat';
 import { useSession, useSignOut } from '@/lib/session';
-import { useProgress } from '@/lib/progress';
+import { arena, useArena, useArenaEvents, type ArenaEvent } from '@/lib/arena';
+import { useArenaText } from '@/i18n/arena';
 import { levelFor } from '@/data/ranking';
 import { Logo } from '@/components/ui/Logo';
 import { LangToggle } from '@/components/ui/LangToggle';
+import { useToast } from '@/components/ui/Feedback';
 import { Avatar } from './Avatar';
 
 export function useNav() {
@@ -36,36 +38,51 @@ export function useNav() {
 
 function XpWidget() {
   const { t, num } = useI18n();
-  const { progress, version } = useProgress();
-  void version;
-  const xp = progress.xp();
+  const { me } = useArena();
+  const xp = me?.xp ?? 0;
   const lv = levelFor(xp);
   return (
     <NavLink to="/app/arena" className="glass-edge block p-3.5 transition hover:-translate-y-0.5">
       <div className="flex items-center justify-between">
-        <span className="font-hud text-[11px] uppercase tracking-[0.18em] text-ink-muted">{t.app.level} {lv.number}</span>
-        <span className="text-lg">{lv.level.emoji}</span>
+        <span className="font-hud text-[11px] uppercase tracking-[0.18em] text-ink-muted">{me ? `${t.app.level} ${num(lv.number)}` : t.app.nav.community}</span>
+        <span className="text-lg">{me ? lv.level.emoji : '🏆'}</span>
       </div>
-      <p className="mt-0.5 font-extrabold">{t.ranks[lv.level.tier]}</p>
+      <p className="mt-0.5 font-extrabold">{me ? t.ranks[lv.level.tier] : '…'}</p>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-gradient-to-r from-plasma to-orange" style={{ width: `${lv.progress * 100}%` }} />
       </div>
       <p dir="ltr" className="mt-1 text-end font-hud text-[10px] text-ink-dim">
-        {num(xp)}{lv.next ? ` / ${num(lv.next.minXp)}` : ''} XP
+        {me ? num(xp) : '…'}{me && lv.next ? ` / ${num(lv.next.minXp)}` : ''} XP
       </p>
     </NavLink>
   );
 }
 
-/** Unread community messages. */
-function UnreadBadge({ className = '' }: { className?: string }) {
-  const n = useUnread();
+/** What is waiting: unread community messages, or duels to play. */
+function NavBadge({ of, className = '' }: { of: 'community' | 'arena' | 'both'; className?: string }) {
+  const unread = useUnread();
+  const duels = useArena().me?.duelsWaiting ?? 0;
+  const n = (of === 'arena' ? 0 : unread) + (of === 'community' ? 0 : duels);
   return n ? <span data-testid="nav-unread" className={`grid h-5 min-w-5 place-items-center rounded-full bg-orange px-1.5 text-[11px] font-black leading-none text-void ${className}`}>{n > 99 ? '99+' : n}</span> : null;
 }
 
-/** Live messages, on every page but the player and the reader. */
-function CommunityLink() {
+/** Live messages and duel news, on every page but the player and the reader. */
+function LiveNews() {
   useCommunityConnection();
+  const { toast: news } = useArenaText().duel;
+  const toast = useToast();
+  const { pathname } = useLocation();
+  useArenaEvents(
+    useCallback(
+      (e: ArenaEvent | null) => {
+        if (!e) return arena.ensure();
+        void arena.refresh();
+        // The duel's own page shows it already.
+        if (!e.duelId || !pathname.endsWith(e.duelId)) toast(news[e.what]);
+      },
+      [news, toast, pathname],
+    ),
+  );
   return null;
 }
 
@@ -117,7 +134,8 @@ export function AppShell() {
             >
               <Icon className="h-[18px] w-[18px]" />
               {label}
-              {to === '/app/community' && <UnreadBadge className="ms-auto" />}
+              {to === '/app/community' && <NavBadge of="community" className="ms-auto" />}
+              {to === '/app/arena' && <NavBadge of="arena" className="ms-auto" />}
             </NavLink>
           ))}
           {account?.role === 'merchant' && (
@@ -170,7 +188,8 @@ export function AppShell() {
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" />
                   <span className="truncate">{label}</span>
-                  {to === '/app/community' && <UnreadBadge className="ms-auto" />}
+                  {to === '/app/community' && <NavBadge of="community" className="ms-auto" />}
+                  {to === '/app/arena' && <NavBadge of="arena" className="ms-auto" />}
                 </NavLink>
               ))}
               {account?.role === 'merchant' && (
@@ -214,11 +233,11 @@ export function AppShell() {
         >
           {more ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           <span className="max-w-full truncate">{t.app.nav.more}</span>
-          {!more && <UnreadBadge className="absolute end-1 top-0" />}
+          {!more && <NavBadge of="both" className="absolute end-1 top-0" />}
         </button>
       </nav>
 
-      <CommunityLink />
+      <LiveNews />
       {/* Its button would cover the message box. */}
       {!inChat && <MawyChat />}
     </div>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ANIME, MANGA, animeById } from './catalog';
 import { DiscoveryEngine, normalize } from './discovery';
-import { Progress, emptyProgress, weekStart } from './progress';
-import { WEEKLY_CHALLENGES, buildTrivia, challengeProgress, currentEvent, leaderboard, levelFor } from './ranking';
+import { Progress, emptyProgress } from './progress';
+import { levelFor } from './ranking';
 
 describe('catalog', () => {
   it('matches the mobile app', () => {
@@ -35,42 +35,24 @@ describe('discovery', () => {
   });
 });
 
-describe('progress & ranking', () => {
-  const monday = new Date(2026, 11, 14, 10).getTime(); // Mon 14 Dec 2026
+describe('progress & levels', () => {
+  const monday = new Date(2026, 11, 14, 10).getTime();
 
-  it('gives XP once per finished episode and chapter', () => {
+  it('remembers what was watched and read', () => {
     const p = new Progress(emptyProgress(), () => {}, () => monday);
     p.saveEpisode('ds-tv', 1, 300, 1440);
     expect(p.continueWatching()).toHaveLength(1);
     p.saveEpisode('ds-tv', 1, 1440, 1440);
-    p.saveEpisode('ds-tv', 1, 1440, 1440);
     p.markChapterRead('jjk', 1);
     p.markChapterRead('jjk', 1);
-    expect(p.xp()).toBe(15);
+    expect(p.chaptersRead()).toBe(1);
     expect(p.watchedUpTo('ds-tv')).toBe(1);
     expect(p.continueWatching()).toHaveLength(0);
   });
 
-  it('computes levels, weeks, challenges and events', () => {
-    expect(levelFor(0).level.tier).toBe('rookie');
+  it('computes levels', () => {
+    expect(levelFor(0)).toMatchObject({ number: 1, progress: 0, level: { tier: 'rookie' } });
     expect(levelFor(650).level.tier).toBe('challenger');
-    expect(weekStart(new Date(2026, 11, 17)).getDate()).toBe(14);
-    expect(currentEvent(new Date(2026, 0, 10)).season).toBe('winter');
-    expect(currentEvent(new Date(2026, 0, 10)).start.getFullYear()).toBe(2025);
-    const p = new Progress(emptyProgress(), () => {}, () => monday);
-    for (let e = 1; e <= 6; e++) p.saveEpisode('ds-tv', e, 1440, 1440);
-    expect(challengeProgress(WEEKLY_CHALLENGES[0], p, ANIME)).toBe(5);
-    expect(challengeProgress(WEEKLY_CHALLENGES[1], p, ANIME)).toBe(1);
-  });
-
-  it('builds correct trivia and ranks the user', () => {
-    const qs = buildTrivia(ANIME, 5, 42);
-    expect(qs).toHaveLength(5);
-    for (const q of qs) {
-      expect(q.options).toHaveLength(4);
-      expect(q.answer).toBeGreaterThanOrEqual(0);
-    }
-    const board = leaderboard(true, { name: 'ME', color: '#fff', weeklyXp: 1000, totalXp: 0 });
-    expect(board[0].me).toBe(true);
+    expect(levelFor(9999)).toMatchObject({ number: 8, next: undefined, progress: 1 });
   });
 });

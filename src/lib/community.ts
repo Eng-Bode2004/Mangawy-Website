@@ -14,6 +14,7 @@ const sorted = (gs: MyGroup[]) => [...gs].sort((a, b) => b.lastMessageAt.localeC
 
 /** What a live update does to the list of groups. null: the list must be loaded again. */
 export function applyToGroups(groups: MyGroup[], e: ChatEvent, me: string, openGroup: string | null): MyGroup[] | null {
+  if (e.type === 'arena') return groups;
   if (e.type === 'ready' || e.type === 'group') return null;
   if (e.type === 'removed') return groups.filter((g) => g.id !== e.groupId);
   const i = groups.findIndex((g) => g.id === e.groupId);
@@ -263,7 +264,7 @@ export function useChat(groupId: string) {
     void chat.load();
     const off = community.onEvent((e) => {
       if (e.type === 'ready') return void chat.load();
-      if (e.groupId !== groupId) return;
+      if (e.type === 'arena' || e.groupId !== groupId) return;
       if (e.type === 'message' || e.type === 'message-changed') {
         // A change to something further back than what is loaded is not needed.
         const first = linesRef.current.find((l) => !l.state)?.seq ?? 0;

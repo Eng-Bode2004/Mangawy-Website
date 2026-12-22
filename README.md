@@ -38,7 +38,7 @@ cuts the shots that show Loopvember's own calendar, logo and web address
 
 | Who | Gets |
 | --- | --- |
-| Otaku (`user`) | `/app`: home, manga + reader, anime + player, discover, history, arena (levels, weekly quests, seasonal event, leaderboard, trivia), community groups, shops, profile |
+| Otaku (`user`) | `/app`: home, manga + reader, anime + player, discover, history, arena (levels, quests, seasonal event, leaderboards, trivia, duels), community groups, shops, profile |
 | Merchant | everything above, plus `/merchant`: open a shop → wait for review → add products → handle orders and see sales |
 
 Shops, products and orders are on the Mangawy backend (`docs/API.md`). A new shop
@@ -53,6 +53,11 @@ can find in Discover, and private ones joined only with an invite link
 (`/app/community/join/<code>`). New messages arrive over one live connection
 (`GET /community/events`); if a network blocks it, the page asks every 8 seconds.
 Code: `src/lib/community.ts`, `src/api/community.ts`, `src/components/chat/`.
+
+**Arena** (`/app/arena`) shows what the server counted: level, XP, streak, quests, season
+event, badges, leaderboards, trivia and duels (`/app/arena/duel/<id>` is the link to share).
+The website never works out XP itself.
+Code: `src/lib/arena.ts`, `src/api/arena.ts`, `src/components/arena/`.
 
 Any account can open a shop from its profile. The browser keeps only the profile
 look and the reading progress (`src/api/local.ts`).

@@ -4,10 +4,12 @@ import { Camera, LogOut, Store, Trash2 } from 'lucide-react';
 import { api, shopApi } from '@/api';
 import { ANIME, MANGA, animeById } from '@/data/catalog';
 import { live } from '@/api/live';
-import { levelFor, unlockedBadges } from '@/data/ranking';
+import { levelFor } from '@/data/ranking';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession, useSignOut } from '@/lib/session';
+import { useArena } from '@/lib/arena';
 import { useProgress } from '@/lib/progress';
+import { useArenaText } from '@/i18n/arena';
 import { shrinkImage } from '@/lib/images';
 import { useShoppingText } from '@/i18n/shopping';
 import { NeedsAccount, useShopError } from '@/components/shop/common';
@@ -62,16 +64,17 @@ export function Profile() {
   const signOut = useSignOut();
   const { progress, version } = useProgress();
   void version;
+  const { me } = useArena();
+  const { profile: at } = useArenaText();
   const [name, setName] = useState(account?.name ?? '');
   const [status, setStatus] = useState(account?.status ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   if (!account) return null;
 
-  const xp = progress.xp();
-  const lv = levelFor(xp);
-  const earned = unlockedBadges(progress);
-  const badges = [...BADGES, ...earned];
+  const lv = levelFor(me?.xp ?? 0);
+  const earned = new Set(me?.badges.filter((b) => b.earned).map((b) => b.emoji));
+  const badges = [...new Set([...BADGES, ...earned])];
   const watchlist = progress.data.watchlist.map(animeById).filter((a) => a !== undefined);
   const ratings = Object.entries(progress.data.ratings);
 
@@ -104,10 +107,10 @@ export function Profile() {
   };
 
   const stats = [
-    [t.profile.stats.episodes, progress.episodesFinished()],
-    [t.profile.stats.chapters, progress.chaptersRead()],
-    [t.profile.stats.series, progress.watchedSeries().length],
-    [t.profile.stats.xp, xp],
+    [t.profile.stats.episodes, me?.stats.episodes],
+    [at.movies, me?.stats.movies],
+    [at.duels, me?.stats.duels.won],
+    [t.profile.stats.xp, me?.xp],
   ] as const;
 
   return (
@@ -126,7 +129,7 @@ export function Profile() {
           <div className="flex-1">
             <h1 className="font-display text-3xl font-black">{account.name}</h1>
             <p className="text-ink-muted">{account.status || t.profile.noStatus}</p>
-            <p className="mt-1 text-sm text-ink-dim">{lv.level.emoji} {t.ranks[lv.level.tier]} · {t.profile.joined(date(account.createdAt))}</p>
+            <p className="mt-1 text-sm text-ink-dim">{me && `${lv.level.emoji} ${t.ranks[lv.level.tier]} · `}{t.profile.joined(date(account.createdAt))}</p>
           </div>
           {account.photo && (
             <button type="button" className="btn-ghost px-3 py-2 text-xs" disabled={busy} onClick={() => void save({ photo: undefined }, t.profile.photoRemoved)}>
@@ -140,7 +143,7 @@ export function Profile() {
         {stats.map(([label, value]) => (
           <div key={label} className="panel p-4">
             <p className="label">{label}</p>
-            <p className="font-display text-2xl font-black">{num(value)}</p>
+            <p className="font-display text-2xl font-black">{value === undefined ? '…' : num(value)}</p>
           </div>
         ))}
       </section>

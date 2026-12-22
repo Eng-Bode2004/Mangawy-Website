@@ -17,6 +17,7 @@ const Movies = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: (
 const Discover = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: m.DiscoverPage })));
 const History = lazy(() => import('@/pages/app/History').then((m) => ({ default: m.HistoryPage })));
 const Arena = lazy(() => import('@/pages/app/Arena').then((m) => ({ default: m.ArenaPage })));
+const Duel = lazy(() => import('@/pages/app/Arena').then((m) => ({ default: m.DuelPage })));
 const Chats = lazy(() => import('@/pages/app/Chats').then((m) => ({ default: m.ChatsPage })));
 const Invite = lazy(() => import('@/pages/app/Chats').then((m) => ({ default: m.InvitePage })));
 const Shops = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopsPage })));
@@ -93,6 +94,7 @@ export default function App() {
             <Route path="stream/:animeId/*" element={<StreamRedirect />} />
             <Route path="history" element={<History />} />
             <Route path="arena" element={<Arena />} />
+            <Route path="arena/duel/:duelId" element={<Duel />} />
             <Route path="community" element={<Chats />} />
             <Route path="community/join/:code" element={<Invite />} />
             <Route path="community/:groupId" element={<Chats />} />

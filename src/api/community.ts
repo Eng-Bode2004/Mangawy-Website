@@ -69,7 +69,9 @@ export type ChatEvent =
   | { type: 'message' | 'message-changed'; groupId: string; message: ChatMessage }
   | { type: 'group' | 'removed'; groupId: string }
   | { type: 'read'; groupId: string; userId: string; seq: number }
-  | { type: 'typing'; groupId: string; user: Person };
+  | { type: 'typing'; groupId: string; user: Person }
+  /** Something happened in one of the person's duels. */
+  | { type: 'arena'; duelId: string | null; what: 'challenge' | 'accepted' | 'played' | 'finished' | 'declined' };
 
 export interface GroupInput {
   name: string;

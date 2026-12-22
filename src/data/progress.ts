@@ -1,4 +1,5 @@
-// Watch history, reading history, watchlist, ratings and the XP log.
+// Watch history, reading history, watchlist, and ratings, kept in
+// this browser. XP is counted on the server (src/api/arena.ts).
 // Same rules as the mobile app's ProgressStore
 // (Mobile app/lib/features/home/data/progress_store.dart).
 
@@ -11,32 +12,17 @@ export interface EpisodeProgress {
   updatedAt: number;
 }
 
-export type ActivityKind = 'episode' | 'chapter' | 'trivia' | 'challenge';
-
-/** Something that earned XP. `ref` is "anime#ep", "manga#ch", the number of
- * correct trivia answers, or the claimed challenge key. */
-export interface Activity {
-  kind: ActivityKind;
-  ref: string;
-  at: number;
-  xp: number;
-}
-
 export interface ProgressData {
   episodes: Record<string, EpisodeProgress>;
   chapters: Record<string, number>;
-  log: Activity[];
   started: Record<string, number>;
   watchlist: string[];
   ratings: Record<string, number>;
 }
 
-export const XP = { episode: 10, chapter: 5, triviaPerCorrect: 15 } as const;
-
 export const emptyProgress = (): ProgressData => ({
   episodes: {},
   chapters: {},
-  log: [],
   started: {},
   watchlist: [],
   ratings: {},
@@ -46,14 +32,6 @@ export const emptyProgress = (): ProgressData => ({
 export const isFinished = (p: EpisodeProgress) => p.duration > 0 && p.position >= p.duration * 0.92;
 export const fractionOf = (p: EpisodeProgress) => (p.duration === 0 ? 0 : Math.min(1, Math.max(0, p.position / p.duration)));
 export const remainingOf = (p: EpisodeProgress) => Math.max(0, p.duration - p.position);
-
-/** Monday 00:00 of `now`'s week (local time). */
-export function weekStart(now: Date): Date {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const weekday = (d.getDay() + 6) % 7; // Monday = 0
-  d.setDate(d.getDate() - weekday);
-  return d;
-}
 
 const epKey = (animeId: string, episode: number) => `${animeId}#${episode}`;
 
@@ -82,10 +60,9 @@ export class Progress {
     return this.data.episodes[epKey(animeId, episode)];
   }
 
-  /** Records playback. Finishing an episode for the first time earns XP. */
+  /** Records playback. */
   saveEpisode(animeId: string, episode: number, position: number, duration: number) {
     const key = epKey(animeId, episode);
-    const before = this.data.episodes[key];
     const p: EpisodeProgress = {
       animeId,
       episode,
@@ -95,10 +72,6 @@ export class Progress {
     };
     this.data.started[animeId] ??= p.updatedAt;
     this.data.episodes[key] = p;
-    const logged = this.data.log.some((a) => a.kind === 'episode' && a.ref === key);
-    if (isFinished(p) && !(before && isFinished(before)) && !logged) {
-      this.data.log.push({ kind: 'episode', ref: key, at: p.updatedAt, xp: XP.episode });
-    }
     this.changed();
   }
 
@@ -178,7 +151,6 @@ export class Progress {
     if (key in this.data.chapters) return;
     const t = this.now();
     this.data.chapters[key] = t;
-    this.data.log.push({ kind: 'chapter', ref: key, at: t, xp: XP.chapter });
     this.changed();
   }
 
@@ -191,41 +163,5 @@ export class Progress {
     }
     for (const l of Object.values(out)) l.sort((a, b) => a - b);
     return out;
-  }
-
-  // ── Trivia & challenges ───────────────────────────────────────────────
-
-  recordTrivia(correct: number) {
-    this.data.log.push({ kind: 'trivia', ref: String(correct), at: this.now(), xp: correct * XP.triviaPerCorrect });
-    this.changed();
-  }
-
-  triviaBest(): number {
-    return this.data.log.filter((a) => a.kind === 'trivia').reduce((m, a) => Math.max(m, Number(a.ref)), 0);
-  }
-
-  claimed(key: string) {
-    return this.data.log.some((a) => a.kind === 'challenge' && a.ref === key);
-  }
-
-  claim(key: string, xp: number) {
-    if (this.claimed(key)) return;
-    this.data.log.push({ kind: 'challenge', ref: key, at: this.now(), xp });
-    this.changed();
-  }
-
-  // ── XP ────────────────────────────────────────────────────────────────
-
-  xp(): number {
-    return this.data.log.reduce((s, a) => s + a.xp, 0);
-  }
-
-  xpSince(from: number): number {
-    return this.data.log.filter((a) => a.at >= from).reduce((s, a) => s + a.xp, 0);
-  }
-
-  /** Activities from `from` on (and before `until`, when given). */
-  since(from: number, kind?: ActivityKind, until?: number): Activity[] {
-    return this.data.log.filter((a) => a.at >= from && (until === undefined || a.at < until) && (!kind || a.kind === kind));
   }
 }

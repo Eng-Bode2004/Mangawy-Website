@@ -1,12 +1,11 @@
 import type { Genre, AnimeKind, StoryTheme } from '@/data/catalog';
 import type { DiscoveryMode, MatchKind } from '@/data/discovery';
-import type { ChallengeTrack, ChallengeType, EventTaskType, RankTier, Season } from '@/data/ranking';
+import type { RankTier } from '@/data/ranking';
 import type { ShopCategory } from '@/api/types';
 
 type S = string;
 type F1 = (a: string) => string;
 type F2 = (a: string, b: string) => string;
-type F3 = (a: string, b: string, c: string) => string;
 
 export interface Dict {
   common: { all: S; back: S; next: S; previous: S; cancel: S; save: S; remove: S; close: S; seeAll: S; noResults: S; notFound: S; error: S; egp: S; switchLanguage: S };
@@ -74,13 +73,6 @@ export interface Dict {
   };
   history: { kicker: S; title: S; watched: S; read: S; finishedOf: F2; chaptersRead: F2; noneWatched: S; noneRead: S };
   community: { kicker: S; title: S };
-  arena: {
-    toNext: F2; maxLevel: S; xpRules: F3; weekly: S; challenges: Record<ChallengeType, F1>; tracks: Record<ChallengeTrack, S>;
-    claimed: F1; done: S; event: S; seasons: Record<Season, S>; eventTasks: Record<EventTaskType, F1>; eventDone: F1; eventReward: F1;
-    leaderboard: S; thisWeek: S; allTime: S; you: S;
-    trivia: S; triviaCopy: F1; best: F1; play: S; again: S; questionOf: F2; finish: S; result: F3; win: S;
-    q: { studio: F1; voiceActor: F2; year: F1; characterShow: F1 };
-  };
   shop: {
     kicker: S; title: S; copy: S; search: S; verifiedKicker: S; shops: S; items: S; noShops: S; noItems: S; verified: S; verifiedSince: F1;
     soldOut: S; lowStock: S; inStock: F1; forThis: F1; whatsapp: S; call: S; addWishlist: S; inWishlist: S; saved: S; unsaved: S;
@@ -376,52 +368,6 @@ export const en: Dict = {
     noneRead: 'You haven’t read anything yet.',
   },
   community: { kicker: 'Community', title: 'Arena' },
-  arena: {
-    toNext: (xp, rank) => `${xp} XP to ${rank}`,
-    maxLevel: 'Max level reached. Legendary!',
-    xpRules: (ep, ch, q) => `Episode +${ep} XP · Chapter +${ch} XP · Correct trivia answer +${q} XP`,
-    weekly: 'Weekly quests',
-    challenges: {
-      watchEpisodes: (n) => `Watch ${n} episodes`,
-      startNewSeries: () => 'Start a new series',
-      finishMovie: () => 'Finish a movie',
-      readChapters: (n) => `Read ${n} chapters`,
-      readDifferentManga: (n) => `Read ${n} different manga`,
-      triviaWin: () => 'Win a trivia round',
-    },
-    tracks: { anime: 'Anime', manga: 'Manga', trivia: 'Trivia' },
-    claimed: (xp) => `Quest complete · +${xp} XP`,
-    done: 'Done',
-    event: 'Seasonal event',
-    seasons: { winter: 'Winter Festival', spring: 'Spring Bloom', summer: 'Summer Splash', autumn: 'Autumn Leaves' },
-    eventTasks: {
-      episodes: (n) => `Watch ${n} episodes`,
-      chapters: (n) => `Read ${n} chapters`,
-      challenges: (n) => `Finish ${n} weekly quests`,
-      triviaWins: (n) => `Win ${n} trivia rounds`,
-    },
-    eventDone: (b) => `Event complete! Badge ${b} unlocked for your profile.`,
-    eventReward: (b) => `Finish every task to unlock the ${b} badge.`,
-    leaderboard: 'Leaderboard',
-    thisWeek: 'This week',
-    allTime: 'All time',
-    you: 'you',
-    trivia: 'Trivia',
-    triviaCopy: (n) => `5 questions · ${n} right to win`,
-    best: (n) => `Best: ${n}/5`,
-    play: 'Play',
-    again: 'Play again',
-    questionOf: (a, b) => `Question ${a} of ${b}`,
-    finish: 'Finish',
-    result: (c, total, xp) => `You got ${c}/${total} right · +${xp} XP.`,
-    win: 'You win!',
-    q: {
-      studio: (title) => `Which studio made ${title}?`,
-      voiceActor: (character, show) => `Who voices ${character} in ${show}?`,
-      year: (title) => `When did ${title} first come out?`,
-      characterShow: (character) => `Which anime is ${character} from?`,
-    },
-  },
   shop: {
     kicker: 'Anime shops',
     title: 'Shop verified anime stores',
@@ -459,8 +405,8 @@ export const en: Dict = {
     statusPlaceholder: 'e.g. Rewatching Frieren',
     saved: 'Profile saved',
     badge: 'Badge',
-    badgeCopy: 'Shown next to your name. Seasonal events unlock more.',
-    earned: (b) => `Event badges earned: ${b}`,
+    badgeCopy: 'Shown next to your name. Earn more in the Arena.',
+    earned: (b) => `Earned in the Arena: ${b}`,
     watchlist: 'Watchlist',
     noWatchlist: 'Nothing saved yet.',
     ratings: 'Your ratings',
