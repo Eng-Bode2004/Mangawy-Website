@@ -537,15 +537,30 @@ export function DiscoverPage() {
 
 // ── Home rows ────────────────────────────────────────────────────────────
 
-/** A live row of titles for the home page, scrolled sideways card by card. */
-export function TitleRow({ kind, title, kicker, seeAll, sort = 'popular', available, to }: { kind?: Extract<TitleKind, 'series' | 'movie'>; title: string; kicker: string; seeAll: string; sort?: string; available?: boolean; to?: string }) {
+/** The shape of a row still loading. */
+export function RowGhost() {
+  return (
+    <div className="rail">
+      {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[2/3] w-36 shrink-0 animate-pulse rounded-xl bg-white/[0.06] sm:w-44" />)}
+    </div>
+  );
+}
+
+/**
+ * A live row of titles for the home page, scrolled sideways card by card.
+ * It looks its titles up unless they are given in `cards`.
+ */
+export function TitleRow({ kind, title, kicker, seeAll, sort = 'popular', available, to, cards }: { cards?: AnimeCard[]; kind?: Extract<TitleKind, 'series' | 'movie'>; title: string; kicker: string; seeAll: string; sort?: string; available?: boolean; to?: string }) {
   const { lang } = useI18n();
-  const [items, setItems] = useState<AnimeCard[] | null>(null);
+  const [found, setItems] = useState<AnimeCard[] | null>(null);
+  const given = !!cards;
+  const items = cards ?? found;
   useEffect(() => {
+    if (given) return;
     const ctrl = new AbortController();
     catalogApi.search({ kind, sort, available: available ? 'true' : undefined, limit: 14, lang }, ctrl.signal).then((r) => setItems(r.items), () => setItems([]));
     return () => ctrl.abort();
-  }, [kind, sort, available, lang]);
+  }, [kind, sort, available, lang, given]);
   if (items && !items.length) return null;
   const link = to ?? (kind === 'movie' ? '/app/movies' : '/app/series');
   return (
@@ -559,9 +574,7 @@ export function TitleRow({ kind, title, kicker, seeAll, sort = 'popular', availa
         <Link to={link} className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-sm font-bold text-plasma backdrop-blur-md transition hover:border-orange/50 hover:bg-orange/10">{seeAll}</Link>
       </div>
       {!items ? (
-        <div className="rail">
-          {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-[2/3] w-36 shrink-0 animate-pulse rounded-xl bg-white/[0.06] sm:w-44" />)}
-        </div>
+        <RowGhost />
       ) : (
         <div className="rail">
           {items.map((a) => (

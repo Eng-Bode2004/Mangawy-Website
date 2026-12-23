@@ -369,7 +369,17 @@ const qs = (o: Record<string, string | number | undefined>) =>
         .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
         .join('&');
 
+/** The parts of the Home page, as admins arrange them. */
+export type HomeKey = 'spotlight' | 'ready' | 'series' | 'discover' | 'movies' | 'top' | 'genres' | 'manga' | 'shops';
+/** `items`: the titles of a part that lists some. */
+export interface HomePart {
+  key: HomeKey;
+  items?: AnimeCard[];
+}
+
 export const catalogApi = {
+  /** The visible parts of the Home page, in order. */
+  home: (lang: string, signal?: AbortSignal) => live.request<{ sections: HomePart[] }>('GET', `/catalog/home?lang=${lang}`, undefined, { signal, auth: false }),
   search: (q: { q?: string; sort?: string; genre?: string; kind?: TitleKind; available?: 'true'; year?: number; page?: number; limit?: number; lang: string }, signal?: AbortSignal) =>
       live.request<{ items: AnimeCard[]; total: number; pages: number }>('GET', `/catalog/anime?${qs(q)}`, undefined, { signal, auth: false }),
   genres: (lang: string) => live.request<{ items: { id: string; name: string; slug: string }[] }>('GET', `/catalog/genres?lang=${lang}`, undefined, { auth: false }),

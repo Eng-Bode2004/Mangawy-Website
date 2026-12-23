@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookText, Building2, ImageUp, Info, Mic, Play, Sparkles, Star, Trophy, UserRound, Zap } from 'lucide-react';
 import { shopApi } from '@/api';
-import { catalogApi, type AnimeCard, type AnimeDetails } from '@/api/live';
+import { catalogApi, type AnimeCard, type AnimeDetails, type HomePart } from '@/api/live';
 import { MANGA } from '@/data/catalog';
 import { levelFor } from '@/data/ranking';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -11,7 +11,7 @@ import { useArena } from '@/lib/arena';
 import { useApi } from '@/hooks/useApi';
 import { MangaCard, SectionTitle } from '@/components/app/TitleCards';
 import { Cover } from '@/components/ui/Cover';
-import { TitleRow } from './Titles';
+import { RowGhost, TitleRow } from './Titles';
 import { useWatchHistory } from './History';
 import { useTitlesText } from '@/i18n/titles';
 import { clock } from '@/i18n/stream';
@@ -19,8 +19,11 @@ import { ItemCard } from '@/components/app/ShopCards';
 
 const SLIDE_MS = 8000;
 
-/** The big rotating banner: the most popular titles that can be watched now. */
-function Spotlight() {
+/**
+ * The big rotating banner. It shows `cards`; without them, the most popular
+ * titles that can be watched now. `null`: they are still on their way.
+ */
+function Spotlight({ cards }: { cards?: AnimeCard[] | null }) {
   const tt = useTitlesText();
   const { lang, num, dir } = useI18n();
   const [slides, setSlides] = useState<AnimeDetails[] | null>(null);
@@ -28,17 +31,21 @@ function Spotlight() {
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    if (cards === null) return;
     const ctrl = new AbortController();
+    const usual = async () => {
+      const r = await catalogApi.search({ sort: 'popular', available: 'true', limit: 5, lang }, ctrl.signal);
+      return r.items.length ? r.items : (await catalogApi.search({ sort: 'popular', limit: 5, lang }, ctrl.signal)).items;
+    };
     const pick = async () => {
-      let r = await catalogApi.search({ sort: 'popular', available: 'true', limit: 5, lang }, ctrl.signal);
-      if (!r.items.length) r = await catalogApi.search({ sort: 'popular', limit: 5, lang }, ctrl.signal);
-      const details = await Promise.all(r.items.map((c: AnimeCard) => catalogApi.anime(c.id, lang).catch(() => ({ ...c, synopsis: null, bannerUrl: null, seasons: [] }) as AnimeDetails)));
+      const details = await Promise.all((cards ?? (await usual())).map((c: AnimeCard) => catalogApi.anime(c.id, lang).catch(() => ({ ...c, synopsis: null, bannerUrl: null, seasons: [] }) as AnimeDetails)));
+      if (ctrl.signal.aborted) return;
       setSlides(details);
       setI(0);
     };
     pick().catch(() => !ctrl.signal.aborted && setSlides([]));
     return () => ctrl.abort();
-  }, [lang]);
+  }, [lang, cards]);
 
   useEffect(() => {
     if (!slides || slides.length < 2 || paused) return;
@@ -258,41 +265,78 @@ function GenreExplorer() {
   );
 }
 
+/** The page as it is before anyone arranges it; each part looks its own titles up. */
+const USUAL: HomePart[] = [{ key: 'spotlight' }, { key: 'ready' }, { key: 'series' }, { key: 'discover' }, { key: 'movies' }, { key: 'top' }, { key: 'genres' }, { key: 'manga' }, { key: 'shops' }];
+
+/** The parts admins show here, in their order; null while loading. */
+function useHomeParts(): HomePart[] | null {
+  const { lang } = useI18n();
+  const [parts, setParts] = useState<HomePart[] | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    catalogApi.home(lang, ctrl.signal).then((r) => setParts(r.sections), () => !ctrl.signal.aborted && setParts(USUAL));
+    return () => ctrl.abort();
+  }, [lang]);
+  return parts;
+}
+
 export default function Home() {
   const { t, dir } = useI18n();
   const tt = useTitlesText();
   const { data: items } = useApi(() => shopApi.items(), []);
   const { data: shops } = useApi(() => shopApi.shops(), []);
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
+  const parts = useHomeParts();
+  const spotlight = parts?.find((p) => p.key === 'spotlight');
+  const seeAll = t.common.seeAll;
+
+  const part = ({ key, items: cards }: HomePart) => {
+    switch (key) {
+      case 'ready':
+        return <TitleRow cards={cards} available kicker={tt.home.readyKicker} title={tt.home.ready} seeAll={seeAll} to="/app/series?available=1" />;
+      case 'series':
+        return <TitleRow cards={cards} kind="series" kicker={tt.series.kicker} title={t.home.popularAnime} seeAll={seeAll} />;
+      case 'discover':
+        return <FindBy />;
+      case 'movies':
+        return <TitleRow cards={cards} kind="movie" kicker={tt.movies.kicker} title={tt.movies.title} seeAll={seeAll} />;
+      case 'top':
+        return <TitleRow cards={cards} kind="series" sort="score" kicker={tt.home.topKicker} title={tt.home.topRated} seeAll={seeAll} to="/app/series?sort=score" />;
+      case 'genres':
+        return <GenreExplorer />;
+      case 'manga':
+        return manga;
+      case 'shops':
+        return drops;
+      default:
+        return null; // The banner has its own place; a part this version does not know is left out.
+    }
+  };
+
+  const manga = (
+    <section className="mt-12">
+      <SectionTitle kicker={t.home.mangaKicker} title={t.home.trendingManga} action={<Link to="/app/manga" className="flex items-center gap-1 text-sm font-bold text-plasma hover:underline">{t.common.seeAll} <Arrow className="h-4 w-4" /></Link>} />
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        {MANGA.filter((m) => m.trending || m.isNew).slice(0, 6).map((m) => <MangaCard key={m.id} manga={m} />)}
+      </div>
+    </section>
+  );
+
+  const drops = !!items?.length && (
+    <section className="mt-12">
+      <SectionTitle kicker={t.home.shopKicker} title={t.home.drops} action={<Link to="/app/shops" className="flex items-center gap-1 text-sm font-bold text-plasma hover:underline">{t.home.allShops} <Arrow className="h-4 w-4" /></Link>} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {items.slice(0, 4).map((i) => <ItemCard key={i.id} item={i} shop={shops?.find((s) => s.id === i.shopId)} />)}
+      </div>
+    </section>
+  );
 
   return (
     <div>
-      <Spotlight />
+      {(!parts || spotlight) && <Spotlight cards={parts ? spotlight?.items : null} />}
       <PlayerBar />
       <ContinueRail />
-
-      <TitleRow available kicker={tt.home.readyKicker} title={tt.home.ready} seeAll={t.common.seeAll} to="/app/series?available=1" />
-      <TitleRow kind="series" kicker={tt.series.kicker} title={t.home.popularAnime} seeAll={t.common.seeAll} />
-      <FindBy />
-      <TitleRow kind="movie" kicker={tt.movies.kicker} title={tt.movies.title} seeAll={t.common.seeAll} />
-      <TitleRow kind="series" sort="score" kicker={tt.home.topKicker} title={tt.home.topRated} seeAll={t.common.seeAll} to="/app/series?sort=score" />
-      <GenreExplorer />
-
-      <section className="mt-12">
-        <SectionTitle kicker={t.home.mangaKicker} title={t.home.trendingManga} action={<Link to="/app/manga" className="flex items-center gap-1 text-sm font-bold text-plasma hover:underline">{t.common.seeAll} <Arrow className="h-4 w-4" /></Link>} />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {MANGA.filter((m) => m.trending || m.isNew).slice(0, 6).map((m) => <MangaCard key={m.id} manga={m} />)}
-        </div>
-      </section>
-
-      {!!items?.length && (
-        <section className="mt-12">
-          <SectionTitle kicker={t.home.shopKicker} title={t.home.drops} action={<Link to="/app/shops" className="flex items-center gap-1 text-sm font-bold text-plasma hover:underline">{t.home.allShops} <Arrow className="h-4 w-4" /></Link>} />
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {items.slice(0, 4).map((i) => <ItemCard key={i.id} item={i} shop={shops?.find((s) => s.id === i.shopId)} />)}
-          </div>
-        </section>
-      )}
+      {parts ? parts.map((p) => <Fragment key={p.key}>{part(p)}</Fragment>) : <div className="mt-12"><RowGhost /></div>}
 
       <p className="mt-12 flex items-center justify-center gap-2 font-hud text-[11px] uppercase tracking-[0.3em] text-ink-dim">
         <Sparkles className="h-3.5 w-3.5 text-orange" /> Mangawy
