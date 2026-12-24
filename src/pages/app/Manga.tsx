@@ -1,186 +1,247 @@
+// The manga library, and one manga with its chapters.
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowDownUp, ArrowLeft, ArrowRight, BookOpen, Check, Play, Search } from 'lucide-react';
 import { shopApi } from '@/api';
-import { ANIME, GENRES, MANGA, mangaById, textOf, type Genre } from '@/data/catalog';
-import { useI18n } from '@/i18n/I18nProvider';
-import { useProgress } from '@/lib/progress';
+import { catalogApi, LiveError } from '@/api/live';
+import { mangaApi, type MangaCard, type MangaDetails, type MangaSort, type MyReading } from '@/api/manga';
 import { useApi } from '@/hooks/useApi';
-import { MangaCard, SectionTitle } from '@/components/app/TitleCards';
+import { useLive } from '@/hooks/useLive';
+import { useI18n } from '@/i18n/I18nProvider';
+import { useMangaText } from '@/i18n/manga';
+import { useTitlesText } from '@/i18n/titles';
 import { ItemCard } from '@/components/app/ShopCards';
-import { Cover } from '@/components/ui/Cover';
-import { Empty } from '@/components/ui/Feedback';
-import { Stars } from '@/components/ui/Stars';
+import { SectionTitle } from '@/components/app/TitleCards';
+import { MangaCover, MangaTile, ReadingRow, useReadingHistory } from '@/components/manga/Cards';
+import { Alert, Empty, PageLoader } from '@/components/ui/Feedback';
+
+const PER_PAGE = 30;
+const CHAPTERS_SHOWN = 60;
 
 export function MangaList() {
-  const { t } = useI18n();
-  const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState<Genre | null>(null);
-  const list = MANGA.filter((m) => (!genre || m.genres.includes(genre)) && (!query || `${m.title} ${m.author}`.toLowerCase().includes(query.toLowerCase())));
+  const { t: app, lang, num } = useI18n();
+  const t = useMangaText();
+  const tt = useTitlesText();
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') ?? '';
+  const genre = params.get('genre') ?? '';
+  const sort = (params.get('sort') ?? 'latest') as MangaSort;
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const [text, setText] = useState(q);
+  const [genres, setGenres] = useState<{ key: string; name: string }[]>([]);
+  const [data, setData] = useState<{ items: MangaCard[]; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const reading = useReadingHistory();
+  const plain = !q && !genre && page === 1;
+
+  const set = (patch: Record<string, string | null>) =>
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        if (!('page' in patch)) next.delete('page');
+        for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k);
+        return next;
+      },
+      { replace: true },
+    );
+
+  useEffect(() => {
+    if (text.trim() === q) return;
+    const id = window.setTimeout(() => set({ q: text.trim() || null }), 300);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+  useEffect(() => {
+    mangaApi.genres(lang).then((r) => setGenres(r.items), () => setGenres([]));
+  }, [lang]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setData(null);
+    setError(null);
+    mangaApi.list({ q, genre, sort, page, limit: PER_PAGE, lang }, ctrl.signal).then(setData, (e: Error) => e.name !== 'AbortError' && setError(e.message));
+    return () => ctrl.abort();
+  }, [q, genre, sort, page, lang]);
+
+  const pages = Math.ceil((data?.total ?? 0) / PER_PAGE);
+  const unfinished = reading?.filter((r) => r.chapter && r.page < r.chapter.pageCount).slice(0, 2) ?? [];
+
   return (
     <div>
-      <p className="hud-label">{t.manga.kicker}</p>
-      <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{t.manga.title}</h1>
-      <div className="relative mt-6">
-        <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-dim" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.manga.search} className="field ps-11" aria-label={t.manga.search} />
+      <p className="hud-label">{app.manga.kicker}</p>
+      <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{app.manga.title}</h1>
+      <label className="relative mt-6 block">
+        <Search className="pointer-events-none absolute start-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-ink-dim" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.search} className="field ps-11" aria-label={t.search} />
+      </label>
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap">
+        <button type="button" onClick={() => set({ genre: null })} className={`chip shrink-0 ${!genre ? 'chip-on' : ''}`}>{app.common.all}</button>
+        {genres.map((g) => <button key={g.key} type="button" onClick={() => set({ genre: genre === g.key ? null : g.key })} className={`chip shrink-0 ${genre === g.key ? 'chip-on' : ''}`}>{g.name}</button>)}
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setGenre(null)} className={`chip ${!genre ? 'chip-on' : ''}`}>{t.common.all}</button>
-        {GENRES.map((g) => (
-          <button key={g} type="button" onClick={() => setGenre(g)} className={`chip ${genre === g ? 'chip-on' : ''}`}>{t.genres[g]}</button>
-        ))}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {(Object.keys(t.sorts) as MangaSort[]).map((s) => <button key={s} type="button" onClick={() => set({ sort: s === 'latest' ? null : s })} className={`chip ${sort === s ? 'chip-on' : ''}`}>{t.sorts[s]}</button>)}
+        {!!data?.total && <span className="ms-auto text-sm text-ink-muted">{t.count(num(data.total))}</span>}
       </div>
-      {list.length ? (
-        <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {list.map((m) => <MangaCard key={m.id} manga={m} />)}
-        </div>
-      ) : (
-        <div className="mt-8"><Empty icon={<BookOpen />} title={t.common.noResults} /></div>
+
+      {plain && unfinished.length > 0 && (
+        <section className="mt-8">
+          <p className="hud-label">{t.continueReading}</p>
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">{unfinished.map((r) => <ReadingRow key={r.manga.id} item={r} />)}</div>
+        </section>
       )}
+
+      <div className="mt-8">
+        {error ? (
+          <Alert>{error}</Alert>
+        ) : !data ? (
+          <PageLoader />
+        ) : !data.items.length ? (
+          <Empty icon={<BookOpen />} title={plain ? t.emptyTitle : t.none} copy={plain ? t.emptyCopy : undefined} />
+        ) : (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{data.items.map((m) => <MangaTile key={m.id} manga={m} />)}</div>
+        )}
+        {pages > 1 && (
+          <div className="mt-8 flex items-center justify-center gap-3">
+            <button type="button" className="btn-ghost" disabled={page <= 1} onClick={() => { set({ page: String(page - 1) }); window.scrollTo(0, 0); }}>{tt.prev}</button>
+            <span className="text-sm text-ink-muted">{tt.page(num(page), num(pages))}</span>
+            <button type="button" className="btn-ghost" disabled={page >= pages} onClick={() => { set({ page: String(page + 1) }); window.scrollTo(0, 0); }}>{tt.next}</button>
+          </div>
+        )}
+      </div>
     </div>
   );
+}
+
+/** The anime of the same name, when Mangawy has it. */
+function useAnimeOf(title: string | undefined, lang: string) {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    setId(null);
+    if (!title) return;
+    const ctrl = new AbortController();
+    const same = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    catalogApi.search({ q: title, limit: 5, lang }, ctrl.signal).then((r) => setId(r.items.find((a) => same(a.title).startsWith(same(title)))?.id ?? null), () => undefined);
+    return () => ctrl.abort();
+  }, [title, lang]);
+  return id;
 }
 
 export function MangaDetail() {
   const { id = '' } = useParams();
-  const { t, lang, num, dir } = useI18n();
-  const { progress, version } = useProgress();
-  void version;
-  const manga = mangaById(id);
+  const { t: app, lang, num, dir } = useI18n();
+  const t = useMangaText();
+  const state = useLive();
+  const [manga, setManga] = useState<MangaDetails | null>(null);
+  const [mine, setMine] = useState<MyReading | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [newestFirst, setNewestFirst] = useState(false);
+  const [shown, setShown] = useState(CHAPTERS_SHOWN);
   const { data: items } = useApi(() => shopApi.items({ mangaId: id }), [id]);
-  const [page, setPage] = useState(0);
-  if (!manga) return <Empty title={t.common.notFound} action={<Link to="/app/manga" className="btn-ghost">{t.common.back}</Link>} />;
-  const anime = ANIME.find((a) => a.title.toLowerCase().startsWith(manga.title.toLowerCase().split(':')[0]));
-  const read = progress.readingHistory()[manga.id] ?? [];
-  const nextChapter = Math.min(manga.chapters, (read.at(-1) ?? 0) + 1);
-  const perPage = 50;
-  const pages = Math.ceil(manga.chapters / perPage);
+  const latin = manga && lang === 'ar' ? (manga.otherTitle ?? manga.title) : manga?.title;
+  const anime = useAnimeOf(latin, lang);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setError(null);
+    mangaApi.get(id, lang, ctrl.signal).then(setManga, (e: Error) => e.name !== 'AbortError' && setError(e));
+    return () => ctrl.abort();
+  }, [id, lang]);
+  useEffect(() => {
+    if (state.startsWith('in:')) mangaApi.mine(id).then(setMine, () => setMine(null));
+  }, [id, state]);
+
+  const chapters = useMemo(() => (newestFirst ? [...(manga?.chapters ?? [])].reverse() : (manga?.chapters ?? [])), [manga, newestFirst]);
+  if (error) {
+    const gone = error instanceof LiveError && [400, 404].includes(error.status);
+    return <Empty icon={<BookOpen />} title={gone ? app.common.notFound : (error as Error).message} action={<Link to="/app/manga" className="btn-ghost">{app.common.back}</Link>} />;
+  }
+  if (!manga) return <PageLoader />;
+
+  const done = new Set(mine?.finishedChapterIds);
+  const at = manga.chapters.findIndex((c) => c.id === mine?.chapterId);
+  // The chapter I stopped in; once it is finished, the one after it.
+  const stopped = manga.chapters[at];
+  const target = (stopped && done.has(stopped.id) ? manga.chapters[at + 1] : stopped) ?? manga.chapters[0];
+  const allRead = manga.chapters.length > 0 && manga.chapters.every((c) => done.has(c.id));
+  const waiting = manga.chapterCount - manga.readyChapters;
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
 
   return (
     <div>
-      <section className="grid grid-cols-1 gap-8 md:grid-cols-[260px_1fr]">
-        <Cover title={manga.title} accent={manga.accent} image={manga.cover} figure={manga.figure} focus={manga.coverAlignment} className="mx-auto aspect-[3/4] w-56 rounded-3xl border border-white/10 text-2xl shadow-neon md:w-full" />
-        <div>
-          <p className="hud-label">{manga.genres.map((g) => t.genres[g]).join(' · ')}</p>
-          <h1 className="mt-2 font-display text-3xl font-black sm:text-5xl">{manga.title}</h1>
-          <p className="mt-2 text-ink-muted">{manga.author} · {manga.year} · {manga.ongoing ? t.manga.ongoing : t.manga.completed}</p>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed">{textOf(manga.synopsis, lang)}</p>
-          <div className="mt-6 flex flex-wrap gap-6 text-sm">
-            <div><p className="label">{t.manga.chapters}</p><p className="text-xl font-extrabold">{num(manga.chapters)}</p></div>
-            <div><p className="label">{t.manga.rating}</p><p className="text-xl font-extrabold">⭐ {num(manga.rating)}</p></div>
-            <div><p className="label">{t.manga.yourProgress}</p><p className="text-xl font-extrabold">{num(read.length)} / {num(manga.chapters)}</p></div>
+      <section className="glass-edge relative isolate overflow-hidden rounded-3xl p-5 sm:p-8">
+        {manga.coverUrl && <img src={manga.coverUrl} alt="" className="absolute inset-0 -z-10 h-full w-full scale-125 object-cover opacity-30 blur-2xl" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-void via-void/70 to-void/30" />
+        <div className="grid grid-cols-1 gap-7 md:grid-cols-[240px_1fr]">
+          <div className="mx-auto w-48 [perspective:1100px] md:w-full">
+            <div className="holo relative overflow-hidden rounded-2xl shadow-[0_30px_60px_-20px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,255,255,.15),0_0_50px_-10px_rgba(0,229,255,.5)] transition duration-700 [transform:rotateY(-10deg)] hover:[transform:none] rtl:[transform:rotateY(10deg)] rtl:hover:[transform:none]">
+              <MangaCover manga={manga} className="aspect-[3/4] w-full text-2xl" />
+            </div>
           </div>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link to={`/app/manga/${manga.id}/read/${nextChapter}`} className="btn-primary">
-              <BookOpen className="h-4 w-4" /> {read.length ? t.manga.continueCh(num(nextChapter)) : t.manga.start}
-            </Link>
-            {anime && <Link to={`/app/${anime.kind === 'movie' ? 'movies' : 'series'}?q=${encodeURIComponent(anime.title)}`} className="btn-ghost">{t.manga.watchAnime} <Arrow className="h-4 w-4" /></Link>}
-          </div>
-          <div className="mt-6">
-            <p className="label">{t.app.yourRating}</p>
-            <Stars value={progress.rating(manga.id)} onChange={(v) => progress.rate(manga.id, v)} label={t.app.yourRating} />
+          <div className="min-w-0 text-center md:text-start">
+            <div className="flex flex-wrap justify-center gap-2 text-xs md:justify-start">
+              <span className="rounded-full border border-cyan/40 bg-cyan/10 px-2.5 py-1 font-bold text-cyan">{t.status[manga.status]}</span>
+              {manga.genres.map((g) => <Link key={g.key} to={`/app/manga?genre=${g.key}`} className="rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-1 font-semibold backdrop-blur-md transition hover:border-cyan/50">{g.name}</Link>)}
+            </div>
+            <h1 className="mt-3 font-display text-3xl font-black leading-tight sm:text-5xl md:text-start">{manga.title}</h1>
+            {manga.otherTitle && <p className="mt-1 text-ink-muted">{manga.otherTitle}</p>}
+            <p className="mt-2 text-sm text-ink-muted">{manga.author && <>{t.by} <bdi>{manga.author}</bdi></>}{manga.author && manga.year ? ' · ' : ''}{manga.year}</p>
+            {manga.synopsis && <p dir="auto" className="mt-4 max-w-2xl whitespace-pre-line leading-relaxed md:text-start">{manga.synopsis}</p>}
+            <div className="mt-6 flex flex-wrap justify-center gap-7 text-sm md:justify-start">
+              <div><p className="label">{app.manga.chapters}</p><p className="text-xl font-extrabold">{num(manga.chapterCount)}</p></div>
+              <div><p className="label">{t.youRead}</p><p dir="ltr" className="text-center text-xl font-extrabold">{num(manga.chapters.filter((c) => done.has(c.id)).length)} / {num(manga.readyChapters)}</p></div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              {target ? (
+                <Link to={`/app/manga/${manga.id}/read/${(allRead ? manga.chapters[0]! : target).id}`} className="btn-primary" data-testid="read-now">
+                  <BookOpen className="h-4 w-4" /> {allRead ? t.again : stopped ? t.carryOn(num(target.number)) : t.start}
+                </Link>
+              ) : (
+                <span className="chip">{t.soon}</span>
+              )}
+              {anime && <Link to={`/app/title/${anime}`} className="btn-ghost"><Play className="h-4 w-4 fill-current" /> {t.watchAnime}</Link>}
+            </div>
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-dim md:justify-start"><Arrow className={`h-3.5 w-3.5 ${(manga.direction === 'RTL') === (dir === 'rtl') ? '' : 'rotate-180'}`} /> {manga.direction === 'RTL' ? t.rtl : t.ltr}</p>
           </div>
         </div>
       </section>
 
-      <section className="mt-12">
-        <SectionTitle title={t.manga.chapters} action={pages > 1 ? (
-          <div className="flex items-center gap-2">
-            <button type="button" className="btn-ghost px-3 py-2" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t.common.previous}><ChevronLeft className="h-4 w-4 rtl:rotate-180" /></button>
-            <span className="font-hud text-sm text-ink-muted">{num(page * perPage + 1)}–{num(Math.min(manga.chapters, (page + 1) * perPage))}</span>
-            <button type="button" className="btn-ghost px-3 py-2" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label={t.common.next}><ChevronRight className="h-4 w-4 rtl:rotate-180" /></button>
-          </div>
-        ) : undefined} />
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
-          {Array.from({ length: Math.min(perPage, manga.chapters - page * perPage) }, (_, i) => page * perPage + i + 1).map((ch) => {
-            const done = progress.chapterRead(manga.id, ch);
-            return (
-              <Link key={ch} to={`/app/manga/${manga.id}/read/${ch}`} className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-sm font-bold transition ${done ? 'border-mint/40 bg-mint/10 text-mint' : 'border-edge hover:border-orange/50'}`}>
-                {done && <Check className="h-3.5 w-3.5" />}{num(ch)}
-              </Link>
-            );
-          })}
-        </div>
+      <section className="mt-10">
+        <SectionTitle
+          title={app.manga.chapters}
+          action={manga.chapters.length > 1 ? <button type="button" className="chip" onClick={() => setNewestFirst(!newestFirst)}><ArrowDownUp className="h-3.5 w-3.5" /> {newestFirst ? t.newestFirst : t.oldestFirst}</button> : undefined}
+        />
+        {chapters.length ? (
+          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {chapters.slice(0, shown).map((c) => {
+              const read = done.has(c.id);
+              const here = !read && c.id === mine?.chapterId;
+              return (
+                <li key={c.id}>
+                  <Link to={`/app/manga/${manga.id}/read/${c.id}`} data-testid="chapter" className={`panel group flex items-center gap-3 overflow-hidden p-3 transition hover:-translate-y-0.5 hover:border-cyan/50 ${here ? 'border-cyan/50' : ''}`}>
+                    <span className={`grid h-12 min-w-12 place-items-center rounded-xl px-2 font-display text-lg font-black ${read ? 'bg-mint/15 text-mint' : 'bg-gradient-to-br from-cyan/25 to-indigo-500/10 text-cyan'}`}>{num(c.number)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span dir="auto" className="block truncate text-start font-bold transition group-hover:text-cyan">{c.title ?? t.chapter(num(c.number))}</span>
+                      <span className="block text-xs text-ink-dim">{here && mine?.page ? t.onPage(num(mine.page), num(c.pageCount)) : t.pages(num(c.pageCount))}</span>
+                    </span>
+                    {read ? <span className="flex items-center gap-1 text-xs font-bold text-mint"><Check className="h-4 w-4" /> {t.read}</span> : c.isNew && <span className="rounded-md bg-gradient-to-r from-magenta to-orange px-1.5 py-0.5 text-[11px] font-extrabold text-void">{t.isNew}</span>}
+                    {here && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10"><span className="block h-full bg-cyan" style={{ width: `${((mine?.page ?? 1) / c.pageCount) * 100}%` }} /></span>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <Empty icon={<BookOpen />} title={t.soon} />
+        )}
+        {chapters.length > shown && <button type="button" className="btn-ghost mx-auto mt-6 flex" onClick={() => setShown(shown + CHAPTERS_SHOWN)}>{t.showMore}</button>}
+        {waiting > 0 && chapters.length > 0 && <p className="mt-4 text-center text-sm text-ink-dim">{t.waiting(num(waiting))}</p>}
       </section>
 
       {!!items?.length && (
         <section className="mt-12">
-          <SectionTitle kicker={t.shop.kicker} title={t.shop.forThis(manga.title)} />
+          <SectionTitle kicker={app.shop.kicker} title={app.shop.forThis(manga.title)} />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{items.map((i) => <ItemCard key={i.id} item={i} />)}</div>
         </section>
       )}
-    </div>
-  );
-}
-
-const PAGES_PER_CHAPTER = 8;
-
-/** Simulated reader: generated panels until the backend serves real pages. */
-export function MangaReader() {
-  const { id = '', ch = '1' } = useParams();
-  const chapter = Number(ch);
-  const { t, num } = useI18n();
-  const navigate = useNavigate();
-  const { progress } = useProgress();
-  const manga = mangaById(id);
-  const [page, setPage] = useState(0);
-  const last = page === PAGES_PER_CHAPTER - 1;
-
-  useEffect(() => setPage(0), [id, chapter]);
-  useEffect(() => {
-    if (manga && last) progress.markChapterRead(manga.id, chapter);
-  }, [last, manga, chapter, progress]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const rtl = document.documentElement.dir === 'rtl';
-      if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) setPage((p) => Math.min(PAGES_PER_CHAPTER - 1, p + 1));
-      if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) setPage((p) => Math.max(0, p - 1));
-      if (e.key === 'Escape') navigate(`/app/manga/${id}`);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [id, navigate]);
-
-  const panels = useMemo(() => Array.from({ length: 5 }, (_, i) => ((chapter * 31 + page * 7 + i * 13) % 5) + 1), [chapter, page]);
-  if (!manga) return <Empty title={t.common.notFound} />;
-
-  return (
-    <div className="flex min-h-screen flex-col bg-void">
-      <header className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3">
-        <Link to={`/app/manga/${manga.id}`} className="grid h-10 w-10 place-items-center rounded-xl border border-edge" aria-label={t.common.close}><X className="h-4 w-4" /></Link>
-        <div className="min-w-0 text-center">
-          <p className="truncate font-extrabold">{manga.title}</p>
-          <p className="font-hud text-xs text-ink-muted">{t.manga.chapterN(num(chapter))} · {num(page + 1)}/{num(PAGES_PER_CHAPTER)}</p>
-        </div>
-        <span className="w-10" />
-      </header>
-      <div className="flex flex-1 items-center justify-center p-4">
-        <button type="button" className="hidden h-14 w-14 place-items-center rounded-full border border-edge sm:grid" onClick={() => setPage(Math.max(0, page - 1))} disabled={page === 0} aria-label={t.common.previous}>
-          <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
-        </button>
-        <div className="mx-4 grid aspect-[3/4] w-full max-w-md grid-cols-2 grid-rows-3 gap-2 rounded-lg bg-[#f4efe6] p-3 shadow-panel" onClick={() => setPage(Math.min(PAGES_PER_CHAPTER - 1, page + 1))}>
-          {panels.map((n, i) => (
-            <div key={i} className={`relative overflow-hidden rounded border-2 border-black ${i === 0 ? 'col-span-2' : ''} ${i === 3 ? 'row-span-1' : ''}`} style={{ background: `linear-gradient(${n * 40}deg, ${manga.accent}33, #f4efe6 70%)` }}>
-              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 1px)', backgroundSize: '6px 6px' }} />
-              {i === 0 && <span className="absolute start-2 top-2 rounded-full border-2 border-black bg-white px-3 py-1 text-xs font-extrabold text-black">{t.manga.panelText}</span>}
-            </div>
-          ))}
-        </div>
-        <button type="button" className="hidden h-14 w-14 place-items-center rounded-full border border-edge sm:grid" onClick={() => setPage(Math.min(PAGES_PER_CHAPTER - 1, page + 1))} disabled={last} aria-label={t.common.next}>
-          <ChevronRight className="h-5 w-5 rtl:rotate-180" />
-        </button>
-      </div>
-      <footer className="border-t border-white/[0.06] px-4 py-4">
-        <div className="mx-auto flex max-w-md items-center gap-3">
-          <input type="range" min={0} max={PAGES_PER_CHAPTER - 1} value={page} onChange={(e) => setPage(Number(e.target.value))} className="flex-1 accent-orange" aria-label={t.manga.page} />
-          {last && chapter < manga.chapters && (
-            <Link to={`/app/manga/${manga.id}/read/${chapter + 1}`} className="btn-primary px-4 py-2 text-xs">{t.manga.nextChapter}</Link>
-          )}
-        </div>
-        {last && <p className="mt-2 text-center text-sm font-bold text-mint">{t.manga.chapterDone}</p>}
-      </footer>
     </div>
   );
 }

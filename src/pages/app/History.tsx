@@ -1,15 +1,14 @@
 // Watch and reading history. Watching comes from the live API (every episode
-// opened, embedded partner players included); reading from the local manga reader.
+// opened, embedded partner players included), and so does reading.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Clock3, History as HistoryIcon, Play, RotateCcw, Tv } from 'lucide-react';
+import { CheckCircle2, Clock3, History as HistoryIcon, Play, RotateCcw, Tv } from 'lucide-react';
 import { progressApi, type HistoryItem } from '@/api/live';
-import { mangaById } from '@/data/catalog';
 import { useLive } from '@/hooks/useLive';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
 import { clock } from '@/i18n/stream';
-import { useProgress } from '@/lib/progress';
+import { ReadingRow, useReadingHistory } from '@/components/manga/Cards';
 import { Empty, PageLoader } from '@/components/ui/Feedback';
 import { Cover } from '@/components/ui/Cover';
 
@@ -112,9 +111,7 @@ export function HistoryPage() {
   const { t, num } = useI18n();
   const tt = useTitlesText();
   const h = tt.hist;
-  const { progress, version } = useProgress();
-  void version;
-  const reading = Object.entries(progress.readingHistory());
+  const reading = useReadingHistory();
   const items = useWatchHistory();
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -186,17 +183,11 @@ export function HistoryPage() {
       <section className="mt-12">
         <h2 className="font-display text-2xl font-black">{t.history.read}</h2>
         <div className="neon-rule" />
-        {reading.length ? (
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {reading.map(([mangaId, chapters]) => (
-              <Link key={mangaId} to={`/app/manga/${mangaId}`} className="panel flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-orange/40">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan/10 text-cyan"><BookOpen className="h-5 w-5" /></span>
-                <span className="min-w-0">
-                  <span className="block truncate font-extrabold">{mangaById(mangaId)?.title ?? mangaId}</span>
-                  <span className="block text-sm text-ink-muted">{t.history.chaptersRead(num(chapters.length), num(chapters.at(-1) ?? 0))}</span>
-                </span>
-              </Link>
-            ))}
+        {!reading ? (
+          <PageLoader />
+        ) : reading.length ? (
+          <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {reading.map((r) => <ReadingRow key={r.manga.id} item={r} />)}
           </div>
         ) : (
           <div className="mt-4"><Empty title={t.history.noneRead} action={<Link to="/app/manga" className="btn-primary">{t.home.read}</Link>} /></div>

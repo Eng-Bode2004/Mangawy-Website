@@ -2,9 +2,9 @@
 
 Accounts, the anime catalogue, streaming, shops, products and orders live on the
 Mangawy backend (`Backend`, `/api/v1`). The website talks to it through
-`src/api/live.ts` (accounts, streaming) and `src/api/shops.ts` (shops and orders).
-Only the profile look (photo, badge, status) and the manga reading progress are
-still kept in the browser (`src/api/local.ts`).
+`src/api/live.ts` (accounts, streaming), `src/api/manga.ts` (the manga library and
+each reader's place) and `src/api/shops.ts` (shops and orders). Only the profile
+look (photo, badge, status) is still kept in the browser (`src/api/local.ts`).
 
 Bodies are JSON, shapes match `src/api/types.ts`, times are milliseconds since 1970
 (UTC) and prices are Egyptian pounds. Errors are `{ error: { code, message, field?, details? } }`;

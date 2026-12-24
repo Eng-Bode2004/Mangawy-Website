@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BadgeCheck, Heart, AtSign, MapPin, MessageCircle, Package, Phone, Search, ShoppingBag, ShoppingCart, Store } from 'lucide-react';
 import { shopApi as api, SHOP_CATEGORIES, type ShopCategory } from '@/api';
+import { mangaApi } from '@/api/manga';
 import { animeById, mangaById } from '@/data/catalog';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useApi } from '@/hooks/useApi';
@@ -141,6 +142,18 @@ function ContactButtons({ phone, instagram }: { phone: string; instagram?: strin
   );
 }
 
+/** The manga an item belongs to. Items from before the real library point at a sample one: those search by name. */
+function MangaChip({ id }: { id: string }) {
+  const { lang } = useI18n();
+  const sample = mangaById(id);
+  const [title, setTitle] = useState(sample?.title);
+  useEffect(() => {
+    if (!sample) mangaApi.get(id, lang).then((m) => setTitle(m.title), () => undefined);
+  }, [id, lang, sample]);
+  if (!title) return null;
+  return <Link to={sample ? `/app/manga?q=${encodeURIComponent(title)}` : `/app/manga/${id}`} className="chip">📖 {title}</Link>;
+}
+
 export function ItemPage() {
   const { id = '' } = useParams();
   const { t, money, num } = useI18n();
@@ -154,7 +167,6 @@ export function ItemPage() {
   if (error || !data) return <Empty icon={<Package />} title={t.common.notFound} action={<Link to="/app/shops" className="btn-ghost">{t.common.back}</Link>} />;
   const { item, shop } = data;
   const anime = item.animeId ? animeById(item.animeId) : undefined;
-  const manga = item.mangaId ? mangaById(item.mangaId) : undefined;
   const saved = list.includes(item.id);
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
@@ -180,10 +192,10 @@ export function ItemPage() {
           {item.stock === 0 ? t.shop.soldOut : t.shop.inStock(num(item.stock))}
         </p>
         <p className="mt-5 text-lg leading-relaxed text-ink-muted">{item.description}</p>
-        {(anime || manga) && (
+        {(anime || item.mangaId) && (
           <div className="mt-5 flex flex-wrap gap-2">
             {anime && <Link to={`/app/${anime.kind === 'movie' ? 'movies' : 'series'}?q=${encodeURIComponent(anime.title)}`} className="chip">▶ {anime.title}</Link>}
-            {manga && <Link to={`/app/manga/${manga.id}`} className="chip">📖 {manga.title}</Link>}
+            {item.mangaId && <MangaChip id={item.mangaId} />}
           </div>
         )}
         <div className="mt-6 flex flex-wrap gap-3">

@@ -1,26 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
-import type { AnimeTitle, MangaTitle } from '@/data/catalog';
+import type { AnimeTitle } from '@/data/catalog';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Cover } from '@/components/ui/Cover';
-
-export function MangaCard({ manga, badge }: { manga: MangaTitle; badge?: string }) {
-  const { t, num } = useI18n();
-  return (
-    <Link to={`/app/manga/${manga.id}`} className="group block">
-      <div className="relative">
-        <Cover title={manga.title} accent={manga.accent} image={manga.cover} figure={manga.figure} focus={manga.coverAlignment} className="holo aspect-[3/4] rounded-2xl border border-white/10 text-[15px] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-neon" />
-        <span className="absolute start-2 top-2 flex items-center gap-1 rounded-full bg-void/70 px-2 py-0.5 text-xs font-bold backdrop-blur">
-          <Star className="h-3 w-3 fill-plasma text-plasma" /> {num(manga.rating)}
-        </span>
-        {(badge || manga.isNew) && <span className="absolute end-2 top-2 rounded-full bg-orange px-2 py-0.5 text-[11px] font-extrabold text-void">{badge ?? t.app.new}</span>}
-      </div>
-      <p className="mt-2 truncate font-extrabold">{manga.title}</p>
-      <p className="truncate text-sm text-ink-dim">{manga.author}</p>
-    </Link>
-  );
-}
 
 export function AnimeCard({ anime, note }: { anime: AnimeTitle; note?: string }) {
   const { t, num } = useI18n();

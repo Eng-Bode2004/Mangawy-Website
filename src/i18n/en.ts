@@ -55,12 +55,9 @@ export interface Dict {
   categories: Record<ShopCategory, S>;
   home: {
     kicker: S; morning: S; afternoon: S; evening: S; greet: F2; copy: S; watch: S; read: S; challenges: F2;
-    resumeKicker: S; resume: S; mangaKicker: S; trendingManga: S; animeKicker: S; popularAnime: S; shopKicker: S; drops: S; allShops: S;
+    resumeKicker: S; resume: S; mangaKicker: S; animeKicker: S; popularAnime: S; shopKicker: S; drops: S; allShops: S;
   };
-  manga: {
-    kicker: S; title: S; search: S; ongoing: S; completed: S; chapters: S; rating: S; yourProgress: S; continueCh: F1; start: S; watchAnime: S;
-    chapterN: F1; page: S; nextChapter: S; chapterDone: S; panelText: S;
-  };
+  manga: { kicker: S; title: S; chapters: S };
   anime: {
     kicker: S; title: S; watchMovie: S; continueEp: F1; start: S; watchlist: S; added: S; removed: S; castStudio: S; studio: S; readManga: S;
     episodes: F1; episodeRange: S; similarKicker: S; similar: S; lookAlike: S;
@@ -71,7 +68,7 @@ export interface Dict {
     reasons: Record<MatchKind, S>; genres: S; themes: S; from: S; to: S; storyPlaceholder: S; upload: S; visualHint: S;
     idleTitle: S; idleCopy: S; noneCopy: S;
   };
-  history: { kicker: S; title: S; watched: S; read: S; finishedOf: F2; chaptersRead: F2; noneWatched: S; noneRead: S };
+  history: { kicker: S; title: S; watched: S; read: S; finishedOf: F2; noneWatched: S; noneRead: S };
   community: { kicker: S; title: S };
   shop: {
     kicker: S; title: S; copy: S; search: S; verifiedKicker: S; shops: S; items: S; noShops: S; noItems: S; verified: S; verifiedSince: F1;
@@ -287,31 +284,13 @@ export const en: Dict = {
     resumeKicker: 'Continue',
     resume: 'Continue watching',
     mangaKicker: 'Manga',
-    trendingManga: 'Trending manga',
     animeKicker: 'Anime',
     popularAnime: 'Most watched',
     shopKicker: 'Shops',
     drops: 'New in the shops',
     allShops: 'All shops',
   },
-  manga: {
-    kicker: 'Library',
-    title: 'Manga',
-    search: 'Search titles or authors',
-    ongoing: 'Ongoing',
-    completed: 'Completed',
-    chapters: 'Chapters',
-    rating: 'Rating',
-    yourProgress: 'You read',
-    continueCh: (n) => `Continue ch. ${n}`,
-    start: 'Start reading',
-    watchAnime: 'Watch the anime',
-    chapterN: (n) => `Chapter ${n}`,
-    page: 'Page',
-    nextChapter: 'Next chapter',
-    chapterDone: 'Chapter finished · +5 XP',
-    panelText: 'Preview pages',
-  },
+  manga: { kicker: 'Library', title: 'Manga', chapters: 'Chapters' },
   anime: {
     kicker: 'Streaming',
     title: 'Anime',
@@ -363,7 +342,6 @@ export const en: Dict = {
     watched: 'Watched',
     read: 'Read',
     finishedOf: (a, b) => `${a} of ${b} finished`,
-    chaptersRead: (n, last) => `${n} chapters · last ch. ${last}`,
     noneWatched: 'You haven’t watched anything yet.',
     noneRead: 'You haven’t read anything yet.',
   },

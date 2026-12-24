@@ -156,6 +156,21 @@
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold text-ink-muted backdrop-blur-md transition hover:border-orange/50 hover:bg-white/[0.08] hover:text-ink;
   }
+  /* The manga reader: paper, the edges of the pages below, and the paper's light. */
+  .book-paper {
+    background: #f6f2ea;
+  }
+  .book-edge {
+    border-radius: 3px;
+    background: repeating-linear-gradient(90deg, #d9d2c4 0 1px, #f3eee3 1px 2px, #bdb5a4 2px 3px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .paper-warm {
+    filter: sepia(0.38) brightness(0.95);
+  }
+  .paper-night {
+    filter: brightness(0.68) contrast(0.96) sepia(0.12);
+  }
   .chip-on {
     @apply border-orange/70 bg-gradient-to-br from-orange/25 to-magenta/10 text-ink shadow-neon;
   }

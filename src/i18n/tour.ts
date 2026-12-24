@@ -66,8 +66,8 @@ const en: Text = {
     },
     manga: {
       title: 'Manga',
-      say: () => 'Shh… I’m Yumi, and this is my favourite corner. Look around and rate what you love. The real chapter pages are coming soon!',
-      points: ['Browse by genre or by name', 'Rate manga and mark chapters', 'Real chapter pages are coming soon'],
+      say: () => 'Shh… I’m Yumi, and this is my favourite corner. Open a chapter and turn the pages like a real book. I’ll keep your place for you!',
+      points: ['Browse by genre or by name', 'Drag a page to turn it, or scroll', 'Carry on from the page you left'],
     },
     community: {
       title: 'Community',
@@ -169,8 +169,8 @@ const ar: Text = {
     },
     manga: {
       title: 'المانجا',
-      say: () => 'هششش… أنا يومي، وده أحب ركن ليا. لف براحتك وقيّم اللي بتحبه. وصفحات الفصول الحقيقية جاية قريب!',
-      points: ['دوّر بالنوع أو بالاسم', 'قيّم المانجا وعلّم على الفصول', 'صفحات الفصول الحقيقية جاية قريب'],
+      say: () => 'هششش… أنا يومي، وده أحب ركن ليا. افتح أي فصل واقلب الصفحات زي كتاب حقيقي، وأنا هفتكرلك مكانك!',
+      points: ['دوّر بالنوع أو بالاسم', 'اسحب الصفحة عشان تقلبها، أو مرّر لتحت', 'كمّل من الصفحة اللي وقفت عندها'],
     },
     community: {
       title: 'المجتمع',

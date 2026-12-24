@@ -3,17 +3,19 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookText, Building2, ImageUp, Info, Mic, Play, Sparkles, Star, Trophy, UserRound, Zap } from 'lucide-react';
 import { shopApi } from '@/api';
 import { catalogApi, type AnimeCard, type AnimeDetails, type HomePart } from '@/api/live';
-import { MANGA } from '@/data/catalog';
+import { mangaApi, type MangaCard } from '@/api/manga';
 import { levelFor } from '@/data/ranking';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession } from '@/lib/session';
 import { useArena } from '@/lib/arena';
 import { useApi } from '@/hooks/useApi';
-import { MangaCard, SectionTitle } from '@/components/app/TitleCards';
+import { SectionTitle } from '@/components/app/TitleCards';
+import { MangaTile, ReadingRow, useReadingHistory } from '@/components/manga/Cards';
 import { Cover } from '@/components/ui/Cover';
 import { RowGhost, TitleRow } from './Titles';
 import { useWatchHistory } from './History';
 import { useTitlesText } from '@/i18n/titles';
+import { useMangaText } from '@/i18n/manga';
 import { clock } from '@/i18n/stream';
 import { ItemCard } from '@/components/app/ShopCards';
 
@@ -198,6 +200,39 @@ function ContinueRail() {
   );
 }
 
+/** Chapters I stopped in the middle of. */
+function ContinueReading() {
+  const t = useMangaText();
+  const items = useReadingHistory()?.filter((r) => r.chapter && r.page < r.chapter.pageCount).slice(0, 8);
+  if (!items?.length) return null;
+  return (
+    <section className="mt-10" data-testid="continue-reading">
+      <h2 className="font-display text-2xl font-black">{t.continueReading}</h2>
+      <div className="neon-rule mb-4" />
+      <div className="rail">{items.map((r) => <div key={r.manga.id} className="w-72 shrink-0 sm:w-80"><ReadingRow item={r} /></div>)}</div>
+    </section>
+  );
+}
+
+/** The manga with the latest chapters; nothing while the library is empty. */
+function MangaRow({ seeAll }: { seeAll: string }) {
+  const { t, lang } = useI18n();
+  const mt = useMangaText();
+  const [items, setItems] = useState<MangaCard[] | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    mangaApi.list({ sort: 'latest', limit: 14, lang }, ctrl.signal).then((r) => setItems(r.items), () => setItems([]));
+    return () => ctrl.abort();
+  }, [lang]);
+  if (items && !items.length) return null;
+  return (
+    <section className="mt-12" data-testid="row-manga">
+      <SectionTitle kicker={t.home.mangaKicker} title={mt.latestRow} action={<Link to="/app/manga" className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-sm font-bold text-plasma backdrop-blur-md transition hover:border-orange/50 hover:bg-orange/10">{seeAll}</Link>} />
+      {items ? <div className="rail">{items.map((m) => <div key={m.id} className="w-36 shrink-0 sm:w-44"><MangaTile manga={m} /></div>)}</div> : <RowGhost />}
+    </section>
+  );
+}
+
 /** Shortcuts into advanced discovery. */
 function FindBy() {
   const tt = useTitlesText();
@@ -305,22 +340,13 @@ export default function Home() {
       case 'genres':
         return <GenreExplorer />;
       case 'manga':
-        return manga;
+        return <MangaRow seeAll={seeAll} />;
       case 'shops':
         return drops;
       default:
         return null; // The banner has its own place; a part this version does not know is left out.
     }
   };
-
-  const manga = (
-    <section className="mt-12">
-      <SectionTitle kicker={t.home.mangaKicker} title={t.home.trendingManga} action={<Link to="/app/manga" className="flex items-center gap-1 text-sm font-bold text-plasma hover:underline">{t.common.seeAll} <Arrow className="h-4 w-4" /></Link>} />
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {MANGA.filter((m) => m.trending || m.isNew).slice(0, 6).map((m) => <MangaCard key={m.id} manga={m} />)}
-      </div>
-    </section>
-  );
 
   const drops = !!items?.length && (
     <section className="mt-12">
@@ -336,6 +362,7 @@ export default function Home() {
       {(!parts || spotlight) && <Spotlight cards={parts ? spotlight?.items : null} />}
       <PlayerBar />
       <ContinueRail />
+      <ContinueReading />
       {parts ? parts.map((p) => <Fragment key={p.key}>{part(p)}</Fragment>) : <div className="mt-12"><RowGhost /></div>}
 
       <p className="mt-12 flex items-center justify-center gap-2 font-hud text-[11px] uppercase tracking-[0.3em] text-ink-dim">

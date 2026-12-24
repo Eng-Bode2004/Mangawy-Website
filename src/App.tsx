@@ -11,7 +11,7 @@ import { ForgotPasswordPage, LoginPage, SignupPage } from '@/pages/Auth';
 const Home = lazy(() => import('@/pages/app/Home'));
 const Manga = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaList })));
 const MangaDetail = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaDetail })));
-const MangaReader = lazy(() => import('@/pages/app/Manga').then((m) => ({ default: m.MangaReader })));
+const MangaReader = lazy(() => import('@/pages/app/MangaReader').then((m) => ({ default: m.MangaReader })));
 const Series = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: () => <m.TitleBrowse kind="series" /> })));
 const Movies = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: () => <m.TitleBrowse kind="movie" /> })));
 const Discover = lazy(() => import('@/pages/app/Titles').then((m) => ({ default: m.DiscoverPage })));

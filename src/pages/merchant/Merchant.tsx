@@ -19,7 +19,8 @@ import { CircleHelp,
   X,
 } from 'lucide-react';
 import { api, shopApi, SHOP_CATEGORIES, type ItemInput, type Shop, type ShopItem } from '@/api';
-import { ANIME, MANGA } from '@/data/catalog';
+import { mangaApi } from '@/api/manga';
+import { ANIME, mangaById } from '@/data/catalog';
 import { TourHost } from '@/components/tour/TourHost';
 import { useTourText } from '@/i18n/tour';
 import { tour } from '@/lib/tour';
@@ -317,6 +318,8 @@ export function ItemEditor() {
 
 function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: string; onSave: (v: ItemInput) => Promise<void> }) {
   const { t } = useI18n();
+  const { lang } = useI18n();
+  const { data: library } = useApi(() => mangaApi.list({ sort: 'title', limit: 60, lang }).then((r) => r.items), [lang]);
   const errorOf = useShopError();
   const [v, setV] = useState<ItemInput>(initial);
   const [busy, setBusy] = useState(false);
@@ -398,7 +401,8 @@ function ItemForm({ initial, title, onSave }: { initial: ItemInput; title: strin
             <Field label={t.merchant.itemFields.manga}>
               <select value={v.mangaId ?? ''} onChange={(e) => set('mangaId', e.target.value || undefined)} className="field">
                 <option value="">—</option>
-                {MANGA.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+                {v.mangaId && !library?.some((m) => m.id === v.mangaId) && <option value={v.mangaId}>{mangaById(v.mangaId)?.title ?? '…'}</option>}
+                {library?.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
               </select>
             </Field>
           </div>
