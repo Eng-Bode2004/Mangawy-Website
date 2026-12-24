@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import type { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowLeft, ArrowRight, BookOpen, Play, ShoppingBag, Sparkles, Swords, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Download, Play, ShoppingBag, Sparkles, Swords, Trophy } from 'lucide-react';
 import film from '@/data/film.json';
+import { useAppRelease } from '@/hooks/useAppRelease';
 import { useFrameSequence } from '@/hooks/useFrameSequence';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -25,6 +26,7 @@ function filmDistance() {
 export function HeroFilm() {
   const { t, dir, num } = useI18n();
   const reduced = useReducedMotion();
+  const appRelease = useAppRelease();
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
@@ -207,10 +209,20 @@ export function HeroFilm() {
       {/* Hero copy */}
       <div className="relative z-10 mx-auto flex h-full max-w-7xl items-center px-5 pb-16 pt-20 sm:px-10 sm:pb-28 sm:pt-24 [perspective:1400px]">
         <div data-copy className="max-w-2xl" style={{ transform: 'rotateY(calc(var(--px,0) * 3deg)) rotateX(calc(var(--py,0) * -2deg))' }}>
-          <span data-fade className="inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/[0.07] px-3.5 py-1.5 font-hud text-[11px] uppercase tracking-[0.24em] text-cyan">
-            <Swords className="h-3.5 w-3.5" />
-            {t.film.badge}
-          </span>
+          <div data-fade>
+            {appRelease ? (
+              <a href="#app" data-testid="app-pill" className="inline-flex items-center gap-2 rounded-full border border-mint/40 bg-mint/10 px-3.5 py-1.5 text-xs font-bold text-mint transition hover:bg-mint/20 sm:text-sm">
+                <span className="h-1.5 w-1.5 animate-blink rounded-full bg-mint" />
+                {t.appCta.nowTitle}
+                <Download className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/[0.07] px-3.5 py-1.5 font-hud text-[11px] uppercase tracking-[0.24em] text-cyan">
+                <Swords className="h-3.5 w-3.5" />
+                {t.film.badge}
+              </span>
+            )}
+          </div>
           <h1 className="mt-4 font-display font-black leading-[1.02] sm:mt-6 [perspective:1000px]" style={{ fontSize: 'clamp(2.2rem, 6.6vw, 5.2rem)' }}>
             <span className="line-mask">
               <span data-line className="block origin-bottom">

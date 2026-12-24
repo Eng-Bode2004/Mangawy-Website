@@ -5,6 +5,7 @@ import {
   BookOpen,
   Bot,
   Compass,
+  Download,
   MessagesSquare,
   PackagePlus,
   Play,
@@ -15,6 +16,8 @@ import {
   Trophy,
   UserRound,
 } from 'lucide-react';
+import { APP_DOWNLOAD_URL } from '@/api/app';
+import { useAppRelease } from '@/hooks/useAppRelease';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ART } from '@/data/catalog';
 import { Logo } from '@/components/ui/Logo';
@@ -219,26 +222,60 @@ export function MerchantFlow() {
   );
 }
 
+/** The Android app. The download is always the newest version published in the Admin Dashboard. */
 export function AppCta() {
-  const { t } = useI18n();
+  const { t, lang, num } = useI18n();
+  const release = useAppRelease();
+  const news = release && (lang === 'ar' ? (release.notesAr ?? release.notes) : (release.notes ?? release.notesAr));
   const ref = useReveal<HTMLElement>();
   return (
     <section ref={ref} id="app" className="px-5 py-24 sm:px-10">
       <div className="panel-glow cut relative mx-auto grid grid-cols-1 max-w-6xl items-center gap-10 overflow-hidden p-8 sm:p-12 md:grid-cols-2">
         <div className="absolute inset-0 bg-[url('/art/home_sky.jpg')] bg-cover bg-center opacity-[0.12]" />
         <div className="relative">
-          <p data-reveal className="hud-label">{t.appCta.kicker}</p>
-          <h2 data-reveal className="mt-3 font-display text-4xl font-black">{t.appCta.title}</h2>
+          <p data-reveal className="hud-label">{t.appCta.kicker}{release && <span className="text-mint"> · {t.appCta.now}</span>}</p>
+          <h2 data-reveal className="mt-3 font-display text-4xl font-black">{release ? t.appCta.nowTitle : t.appCta.title}</h2>
           <p data-reveal className="mt-4 text-lg text-ink-muted">{t.appCta.copy}</p>
-          <div data-reveal className="mt-8 flex flex-wrap gap-3">
-            <span className="btn-ghost cursor-default" aria-disabled="true">
-              <Smartphone className="h-4 w-4" /> {t.appCta.android}
-            </span>
-            <span className="btn-ghost cursor-default" aria-disabled="true">
-              <Smartphone className="h-4 w-4" /> {t.appCta.ios}
-            </span>
+          <div data-reveal className="mt-8">
+            {release ? (
+              <>
+                <a href={APP_DOWNLOAD_URL} data-testid="app-download" className="btn-primary w-full px-7 py-4 text-base sm:w-auto">
+                  <Download className="h-5 w-5" /> {t.appCta.download}
+                </a>
+                <p className="mt-3 text-sm text-ink-muted">
+                  {t.appCta.version(release.version, num(release.sizeBytes / 2 ** 20, { maximumFractionDigits: 0 }))} · {t.appCta.iosSoon}
+                </p>
+                <ol className="mt-6 space-y-2.5 text-sm text-ink-muted">
+                  {t.appCta.steps.map((s, i) => (
+                    <li key={s} className="flex gap-3">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange/15 font-hud text-xs text-orange">{num(i + 1)}</span>
+                      <span className="pt-0.5">{s}</span>
+                    </li>
+                  ))}
+                </ol>
+                {news && (
+                  <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                    <p className="text-sm font-extrabold text-plasma">{t.appCta.news}</p>
+                    <p dir="auto" className="mt-1 whitespace-pre-line text-start text-sm text-ink-muted">{news}</p>
+                  </div>
+                )}
+              </>
+            ) : (
+              release === null && (
+                <>
+                  <div className="flex flex-wrap gap-3">
+                    <span className="btn-ghost cursor-default" aria-disabled="true">
+                      <Smartphone className="h-4 w-4" /> {t.appCta.android}
+                    </span>
+                    <span className="btn-ghost cursor-default" aria-disabled="true">
+                      <Smartphone className="h-4 w-4" /> {t.appCta.ios}
+                    </span>
+                  </div>
+                  <p className="mt-3 font-hud text-xs uppercase tracking-[0.2em] text-ink-dim">{t.appCta.soon}</p>
+                </>
+              )
+            )}
           </div>
-          <p data-reveal className="mt-3 font-hud text-xs uppercase tracking-[0.2em] text-ink-dim">{t.appCta.soon}</p>
         </div>
         <div data-reveal className="relative mx-auto w-56">
           <div className="relative aspect-[9/19] overflow-hidden rounded-[2.4rem] border-4 border-edge bg-deep shadow-neon">

@@ -1,7 +1,7 @@
 // Client for the real Mangawy backend (catalogue, streaming, progress).
 // Access token in memory; refresh token in localStorage.
 
-const API = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1').replace(/\/+$/, '');
+export const API = ((import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1').replace(/\/+$/, '');
 const REFRESH_KEY = 'mangawy_live_refresh';
 
 export class LiveError extends Error {

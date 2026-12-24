@@ -23,7 +23,7 @@ export interface Dict {
   };
   quests: { kicker: S; title: S; items: { title: S; copy: S; tag?: S }[] };
   merchantFlow: { kicker: S; title: S; copy: S; cta: S; note: S; steps: { title: S; copy: S }[] };
-  appCta: { kicker: S; title: S; copy: S; android: S; ios: S; soon: S };
+  appCta: { kicker: S; title: S; copy: S; android: S; ios: S; soon: S; now: S; nowTitle: S; download: S; version: F2; news: S; iosSoon: S; steps: S[] };
   footer: { rights: S; sell: S };
   auth: {
     loginKicker: S; loginTitle: S; loginCopy: S; loginButton: S; email: S; password: S; name: S; ownerName: S; passwordHint: S;
@@ -172,7 +172,9 @@ export const en: Dict = {
       { title: 'Fans find you', copy: 'Items show in Shops on the website and in the mobile app, and on each anime’s page.' },
     ],
   },
-  appCta: { kicker: 'Mobile app', title: 'Take Mangawy with you', copy: 'Same account, same progress. The app adds Mawy, your AI anime companion.', android: 'Android', ios: 'iPhone', soon: 'Coming to the stores soon' },
+  appCta: { kicker: 'Mobile app', title: 'Take Mangawy with you', copy: 'Same account, same progress. The app adds Mawy, your AI anime companion.', android: 'Android', ios: 'iPhone', soon: 'Coming soon',
+    now: 'Available now', nowTitle: 'The Mangawy app is here', download: 'Download for Android', version: (v, mb) => `Version ${v} · ${mb} MB`, news: "What's new", iosSoon: 'iPhone: coming soon',
+    steps: ['Open this page on your Android phone and tap Download.', 'Open the file. If Android asks, allow installing from your browser.', 'Log in with the same account and carry on.'] },
   footer: { rights: 'All rights reserved', sell: 'Sell on Mangawy' },
   auth: {
     loginKicker: 'Continue',

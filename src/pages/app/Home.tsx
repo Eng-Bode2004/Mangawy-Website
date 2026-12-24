@@ -17,6 +17,7 @@ import { useWatchHistory } from './History';
 import { useTitlesText } from '@/i18n/titles';
 import { useMangaText } from '@/i18n/manga';
 import { clock } from '@/i18n/stream';
+import { AppBanner } from '@/components/app/AppBanner';
 import { ItemCard } from '@/components/app/ShopCards';
 
 const SLIDE_MS = 8000;
@@ -361,6 +362,7 @@ export default function Home() {
     <div>
       {(!parts || spotlight) && <Spotlight cards={parts ? spotlight?.items : null} />}
       <PlayerBar />
+      <AppBanner />
       <ContinueRail />
       <ContinueReading />
       {parts ? parts.map((p) => <Fragment key={p.key}>{part(p)}</Fragment>) : <div className="mt-12"><RowGhost /></div>}

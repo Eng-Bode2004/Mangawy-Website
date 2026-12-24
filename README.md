@@ -67,5 +67,10 @@ duels (`/app/arena/duel/<id>` is the link to share).
 The website never works out XP itself.
 Code: `src/lib/arena.ts`, `src/api/arena.ts`, `src/components/arena/`.
 
+**The Android app** is offered on the landing page (a badge at the top and the download section)
+and on Home. Both show the newest version published in the Admin Dashboard (**App updates**), so a
+new APK is on the website as soon as it is published; with none, they say it is coming soon.
+Code: `src/api/app.ts`, `src/hooks/useAppRelease.ts`, `src/components/app/AppBanner.tsx`.
+
 Any account can open a shop from its profile. The browser keeps only the profile
 look and the reading progress (`src/api/local.ts`).
