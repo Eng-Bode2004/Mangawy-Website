@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseEvents, type ChatMessage, type MyGroup } from '@/api/community';
-import { applyToGroups, mergeLines, type Line } from './community';
+import { applyToGroups, mergeLines, sitePath, type Line } from './community';
 
 const person = (id: string) => ({ id, name: id, username: id });
 const message = (over: Partial<ChatMessage> = {}): ChatMessage => ({
@@ -54,5 +54,17 @@ describe('messages on screen', () => {
   });
   test('in order, pending ones last', () => {
     expect(mergeLines([pending], [message({ id: 'b', seq: 3 }), message({ id: 'a', seq: 2 })]).map((l) => l.id)).toEqual(['a', 'b', 'c1']);
+  });
+});
+
+describe('links to this website', () => {
+  const site = 'https://mangawy.cloud.thalmet.com';
+  test('open here under the address now and the one before', () => {
+    expect(sitePath(`${site}/app/community/join/abcdefgh`, site)).toBe('/app/community/join/abcdefgh');
+    expect(sitePath('https://mangawy-website-mangawy.cloud.thalmet.com/app/arena/duel/1', site)).toBe('/app/arena/duel/1');
+  });
+  test('other sites do not', () => {
+    expect(sitePath(`${site}.example.com/app/community/join/abcdefgh`, site)).toBeNull();
+    expect(sitePath('https://example.com/app/', site)).toBeNull();
   });
 });

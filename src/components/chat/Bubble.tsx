@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { chatImage, type ChatMessage, type Member } from '@/api/community';
 import { useCommunityText } from '@/i18n/community';
 import { useI18n } from '@/i18n/I18nProvider';
-import type { Line } from '@/lib/community';
+import { sitePath, type Line } from '@/lib/community';
 import { Spinner } from '@/components/ui/Feedback';
 import { Dialog, EmojiGrid, PersonIcon, colorOf } from './parts';
 
@@ -33,11 +33,11 @@ export function WithLinks({ text }: { text: string }) {
         if (i % 2 === 0) return part;
         const tail = /[.,!?؟،)\]]+$/.exec(part)?.[0] ?? '';
         const url = part.slice(0, part.length - tail.length);
-        const here = url.startsWith(`${location.origin}/app/`);
+        const here = sitePath(url);
         const cls = 'underline decoration-current/50 underline-offset-2 hover:decoration-current';
         return (
           <span key={i} dir="ltr">
-            {here ? <Link to={url.slice(location.origin.length)} className={cls}>{url}</Link> : <a href={url} target="_blank" rel="noopener noreferrer nofollow" className={cls}>{url}</a>}
+            {here ? <Link to={here} className={cls}>{url}</Link> : <a href={url} target="_blank" rel="noopener noreferrer nofollow" className={cls}>{url}</a>}
             {tail}
           </span>
         );

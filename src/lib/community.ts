@@ -293,4 +293,13 @@ export function useChat(groupId: string) {
   return { detail, setDetail, lines, hasMore, status, typing: typingNames, ...chat };
 }
 
+/** The website's address before it was shortened. Links already sent in chats still use it. */
+const FORMER_SITE = 'https://mangawy-website-mangawy.cloud.thalmet.com';
+
+/** The path of a link to this website, under its address now or before. null: another site. */
+export function sitePath(url: string, origin = location.origin): string | null {
+  const site = [origin, FORMER_SITE].find((s) => url.startsWith(`${s}/app/`));
+  return site ? url.slice(site.length) : null;
+}
+
 export const inviteLink = (code: string) => `${location.origin}/app/community/join/${code}`;
