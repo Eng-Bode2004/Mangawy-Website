@@ -2,7 +2,7 @@
 // /app/title/:animeId (title page) and /app/title/:animeId/:episodeId (player).
 // The catalogue pages (Series, Movies, Discover) are in Titles.tsx.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, Lock, Play, Tv } from 'lucide-react';
 import {
   LiveError,
@@ -22,6 +22,7 @@ import { clock, useStreamText } from '@/i18n/stream';
 import { Alert, Empty, PageLoader } from '@/components/ui/Feedback';
 import { useTitlesText } from '@/i18n/titles';
 import { Poster } from './Titles';
+import { Comments, CreatorStrip, useTitleExtras } from '@/components/creators/parts';
 import { NeedsAccount } from '@/components/shop/common';
 import { VideoPlayer } from '@/components/player/VideoPlayer';
 
@@ -66,6 +67,7 @@ export function StreamTitle() {
   const [progress, setProgress] = useState<TitleProgress | null>(null);
   const [cast, setCast] = useState<CastMember[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [extras, setExtras] = useTitleExtras(animeId, !!anime?.creator);
 
   useEffect(() => {
     setCast([]);
@@ -102,12 +104,12 @@ export function StreamTitle() {
             <p className="hud-label">{[tt.kinds[anime.kind] ?? anime.format, anime.seasonYear, ...anime.genres.map((g) => g.name)].filter(Boolean).join(' · ')}</p>
             <h1 className="mt-1 font-display text-3xl font-black">{anime.title}</h1>
             {anime.originalTitle && <p className="text-ink-muted">{anime.originalTitle}</p>}
-            {!!anime.studios?.length && (
+            {!extras && !!anime.studios?.length && (
                 <p className="mt-1 text-sm text-ink-muted">
                   {s.studio}: {anime.studios.join(lang === 'ar' ? '، ' : ', ')}
                 </p>
             )}
-            {anime.nextEpisode && <p className="mt-1 text-sm text-orange">{s.nextEpisode(anime.nextEpisode.number, new Date(anime.nextEpisode.airsAt).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>}
+            {!extras?.premieres.length && anime.nextEpisode && <p className="mt-1 text-sm text-orange">{s.nextEpisode(anime.nextEpisode.number, new Date(anime.nextEpisode.airsAt).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>}
             {anime.synopsis && <p className="mt-4 max-w-3xl whitespace-pre-line text-ink-muted">{anime.synopsis}</p>}
             {!!anime.themes?.length && (
                 <div className="mt-4 flex flex-wrap gap-1.5" aria-label={tt.themes}>
@@ -123,6 +125,7 @@ export function StreamTitle() {
             ) : (
                 <p className="mt-6 text-sm font-bold text-ink-dim">{s.noVideo}</p>
             )}
+            {extras && <CreatorStrip titleId={anime.id} title={anime.title} extras={extras} onChange={setExtras} />}
           </div>
         </div>
 
@@ -147,6 +150,7 @@ export function StreamTitle() {
             </section>
         )}
 
+        {extras && <Comments titleId={anime.id} />}
       </div>
   );
 }
@@ -159,6 +163,9 @@ export function StreamWatch() {
 }
 
 function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
+  // A creator looking at their own video goes back to the studio.
+  const [params] = useSearchParams();
+  const titlePage = params.get('from') === 'studio' ? `/studio/titles/${animeId}` : `/app/title/${animeId}`;
   const s = useStreamText();
   const navigate = useNavigate();
   const [playback, setPlayback] = useState<PlaybackInfo | null>(null);
@@ -273,7 +280,7 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
               title={error.message}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Link to={`/app/title/${animeId}`} className="btn-ghost">{s.backToTitle}</Link>
+                  <Link to={titlePage} className="btn-ghost">{s.backToTitle}</Link>
                   {['STREAM_UNAVAILABLE', 'NETWORK', 'SESSION_EXPIRED'].includes(error.code) && <button type="button" className="btn-primary" onClick={() => void open()}>{s.player.retry}</button>}
                 </div>
               }
@@ -288,7 +295,7 @@ function Watch({ animeId, episodeId }: { animeId: string; episodeId: string }) {
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <Link to={`/app/title/${animeId}`} className="hud-label hover:text-orange">{names?.anime ?? playback.anime.title}</Link>
+            <Link to={titlePage} className="hud-label hover:text-orange">{names?.anime ?? playback.anime.title}</Link>
             <h1 className="truncate text-xl font-black">
               {s.episode(playback.episode.number)}
               {(() => {

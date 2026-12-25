@@ -129,7 +129,7 @@ export class LocalAccounts implements AccountApi {
       return this.startSession(db, stored.account);
     }
     const name = input.name.trim().length >= 2 ? input.name.trim() : email.split('@')[0]!;
-    const account: Account = { id: randomId(), role: input.role, name, email, createdAt: this.now(), badge: input.role === 'merchant' ? '🏪' : '👒' };
+    const account: Account = { id: randomId(), role: input.role, name, email, createdAt: this.now(), badge: { merchant: '🏪', creator: '🎬', user: '👒' }[input.role] };
     db.accounts[account.id] = { account, salt, passwordHash, onServer: true };
     return this.startSession(db, account);
   }

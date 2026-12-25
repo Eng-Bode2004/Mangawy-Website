@@ -4,7 +4,7 @@
 // Title and player pages live in Watch.tsx (/app/title/:animeId…).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookText, Building2, CalendarRange, Clapperboard, Film, ImageUp, Mic, Search, Sparkles, Tags, Tv, UserRound } from 'lucide-react';
+import { BadgeCheck, BookText, Building2, CalendarRange, Clapperboard, Film, ImageUp, Mic, Search, Sparkles, Tags, Tv, UserRound } from 'lucide-react';
 import { catalogApi, discoverApi, type AnimeCard, type DiscoverCard, type DiscoverQuery, type ImageMatch, type TitleKind } from '@/api/live';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
@@ -39,6 +39,7 @@ export function TitleCard({ card, extra }: { card: AnimeCard; extra?: ReactNode 
       </div>
       <p dir="auto" className="mt-2 line-clamp-2 text-start font-bold transition group-hover:text-orange">{card.title}</p>
       <p className="text-xs text-ink-muted">{[card.seasonYear, card.kind === 'series' && card.episodeCount ? `${num(card.episodeCount)} ep` : null, card.genres.slice(0, 2).map((g) => g.name).join(' · ')].filter(Boolean).join(' · ')}</p>
+      {card.creator && <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-[#B79CFF]"><bdi className="truncate">{card.creator.name}</bdi>{card.creator.verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-cyan" />}</p>}
       {extra}
     </Link>
   );

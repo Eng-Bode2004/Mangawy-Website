@@ -4,6 +4,7 @@ import { Camera, LogOut, Play, Store, Trash2 } from 'lucide-react';
 import { api, shopApi } from '@/api';
 import { ANIME, MANGA, animeById } from '@/data/catalog';
 import { live } from '@/api/live';
+import { JoinCard } from '@/pages/studio/Studio';
 import { levelFor } from '@/data/ranking';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useSession, useSignOut } from '@/lib/session';
@@ -219,7 +220,8 @@ export function Profile() {
         </section>
       )}
       <CrewCard />
-      {account.role === 'user' && <OpenShop />}
+      {account.role !== 'merchant' && <OpenShop />}
+      {account.role !== 'creator' && <JoinCard className="mt-4" />}
     </div>
   );
 }

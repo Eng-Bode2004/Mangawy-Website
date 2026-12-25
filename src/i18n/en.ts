@@ -142,7 +142,7 @@ export const en: Dict = {
   classes: {
     kicker: 'Character select',
     title: 'Choose your class',
-    copy: 'Join as a fan to read, watch and compete — or open your own anime shop and sell to every Mangawy player.',
+    copy: 'Join as a fan to read, watch and compete — open your own anime shop, or make your own anime for every Mangawy player.',
     otaku: { tag: 'Player', name: 'Otaku', copy: 'Read, watch, discover, compete and shop. Everything in the Mangawy app, on the web.', cta: 'Play as Otaku', stats: [['Manga', 95], ['Anime', 95], ['Rankings', 80]] },
     merchant: { tag: 'Shop owner', name: 'Merchant', copy: 'Open a shop, get verified by Mangawy, then list items fans see in the app and on the web.', cta: 'Open a shop', stats: [['Reach', 90], ['Trust', 100], ['Sales tools', 75]] },
   },
@@ -193,7 +193,7 @@ export const en: Dict = {
     haveAccount: 'Already have an account?',
     loginLink: 'Log in',
     signupKicker: 'New game',
-    chooseCopy: 'How do you want to play? You can also open a shop later from your profile, and merchants can browse everything too.',
+    chooseCopy: 'How do you want to play? You can also open a shop or a studio later from your profile, and everyone can browse everything.',
     changeClass: 'Choose another class',
     signupUserTitle: 'Create your player',
     signupUserCopy: 'Free forever. Your progress syncs with the app.',

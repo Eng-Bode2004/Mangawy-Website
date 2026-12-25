@@ -12,6 +12,7 @@ import { useApi } from '@/hooks/useApi';
 import { SectionTitle } from '@/components/app/TitleCards';
 import { MangaTile, ReadingRow, useReadingHistory } from '@/components/manga/Cards';
 import { Cover } from '@/components/ui/Cover';
+import { CreatorsRow } from './Creators';
 import { RowGhost, TitleRow } from './Titles';
 import { useWatchHistory } from './History';
 import { useTitlesText } from '@/i18n/titles';
@@ -302,7 +303,7 @@ function GenreExplorer() {
 }
 
 /** The page as it is before anyone arranges it; each part looks its own titles up. */
-const USUAL: HomePart[] = [{ key: 'spotlight' }, { key: 'ready' }, { key: 'series' }, { key: 'discover' }, { key: 'movies' }, { key: 'top' }, { key: 'genres' }, { key: 'manga' }, { key: 'shops' }];
+const USUAL: HomePart[] = [{ key: 'spotlight' }, { key: 'ready' }, { key: 'creators' }, { key: 'series' }, { key: 'discover' }, { key: 'movies' }, { key: 'top' }, { key: 'genres' }, { key: 'manga' }, { key: 'shops' }];
 
 /** The parts admins show here, in their order; null while loading. */
 function useHomeParts(): HomePart[] | null {
@@ -330,6 +331,8 @@ export default function Home() {
     switch (key) {
       case 'ready':
         return <TitleRow cards={cards} available kicker={tt.home.readyKicker} title={tt.home.ready} seeAll={seeAll} to="/app/series?available=1" />;
+      case 'creators':
+        return <CreatorsRow seeAll={seeAll} />;
       case 'series':
         return <TitleRow cards={cards} kind="series" kicker={tt.series.kicker} title={t.home.popularAnime} seeAll={seeAll} />;
       case 'discover':

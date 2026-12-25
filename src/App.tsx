@@ -23,6 +23,8 @@ const Invite = lazy(() => import('@/pages/app/Chats').then((m) => ({ default: m.
 const Shops = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopsPage })));
 const ShopPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ShopPage })));
 const ItemPage = lazy(() => import('@/pages/app/Shops').then((m) => ({ default: m.ItemPage })));
+const Creators = lazy(() => import('@/pages/app/Creators').then((m) => ({ default: m.CreatorsPage })));
+const Creator = lazy(() => import('@/pages/app/Creators').then((m) => ({ default: m.CreatorPage })));
 const Orders = lazy(() => import('@/pages/app/Orders').then((m) => ({ default: m.OrdersPage })));
 const StreamTitle = lazy(() => import('@/pages/app/Watch').then((m) => ({ default: m.StreamTitle })));
 const StreamWatch = lazy(() => import('@/pages/app/Watch').then((m) => ({ default: m.StreamWatch })));
@@ -31,6 +33,12 @@ const MerchantShell = lazy(() => import('@/pages/merchant/Merchant').then((m) =>
 const MerchantHome = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.MerchantHome })));
 const ItemEditor = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ItemEditor })));
 const ShopSettings = lazy(() => import('@/pages/merchant/Merchant').then((m) => ({ default: m.ShopSettings })));
+const StudioShell = lazy(() => import('@/pages/studio/Studio').then((m) => ({ default: m.StudioShell })));
+const StudioHome = lazy(() => import('@/pages/studio/Studio').then((m) => ({ default: m.StudioHome })));
+const StudioTitles = lazy(() => import('@/pages/studio/Studio').then((m) => ({ default: m.StudioTitles })));
+const StudioProfile = lazy(() => import('@/pages/studio/Studio').then((m) => ({ default: m.StudioProfilePage })));
+const NewTitle = lazy(() => import('@/pages/studio/Workshop').then((m) => ({ default: m.NewTitle })));
+const Workshop = lazy(() => import('@/pages/studio/Workshop').then((m) => ({ default: m.Workshop })));
 const ProfileSetup = lazy(() => import('@/pages/ProfileSetup'));
 
 /** /app/stream/:animeId[/:episodeId] moved to /app/title/… */
@@ -101,6 +109,8 @@ export default function App() {
             <Route path="shops" element={<Shops />} />
             <Route path="shops/:id" element={<ShopPage />} />
             <Route path="items/:id" element={<ItemPage />} />
+            <Route path="creators" element={<Creators />} />
+            <Route path="creators/:handle" element={<Creator />} />
             <Route path="orders" element={<Orders />} />
             <Route path="profile" element={<Profile />} />
           </Route>
@@ -109,6 +119,14 @@ export default function App() {
             <Route path="items/new" element={<ItemEditor />} />
             <Route path="items/:id" element={<ItemEditor />} />
             <Route path="shop" element={<ShopSettings />} />
+          </Route>
+          {/* Any account may open a studio: the shell asks first. */}
+          <Route path="/studio" element={<Guard><StudioShell /></Guard>}>
+            <Route index element={<StudioHome />} />
+            <Route path="titles" element={<StudioTitles />} />
+            <Route path="titles/new" element={<NewTitle />} />
+            <Route path="titles/:id" element={<Workshop />} />
+            <Route path="profile" element={<StudioProfile />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

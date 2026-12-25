@@ -2,8 +2,8 @@
 
 import type { ProgressData } from '@/data/progress';
 
-/** A shop owner can also watch, read and buy like everyone else. */
-export type Role = 'user' | 'merchant';
+/** Shop owners and creators can also watch, read and buy like everyone else. */
+export type Role = 'user' | 'merchant' | 'creator';
 
 export interface Account {
   id: string;

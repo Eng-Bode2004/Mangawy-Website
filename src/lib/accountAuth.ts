@@ -2,9 +2,11 @@
 // same ones the app uses); the browser keeps a copy with the photo, badge and
 // watch / read progress.
 import { api, type Role, type Session } from '@/api';
-import { live, LiveError } from '@/api/live';
+import { live, LiveError, type AccountType } from '@/api/live';
 import { welcomeNext } from '@/lib/session';
 import { forgetTours } from '@/lib/tour';
+
+const TYPES: Record<Role, AccountType> = { user: 'USER', merchant: 'MERCHANT', creator: 'CREATOR' };
 
 export type SignInResult = { session: Session } | { twoFactor: string };
 
@@ -55,11 +57,11 @@ const randomSecret = () => `${crypto.randomUUID()}${crypto.randomUUID()}`;
 const liveEmail = () => live.email ?? '';
 
 /**
- * Signs up or logs in with Google. A new account is an otaku or, from the shop-owner
- * sign-up, a shop owner. `profileNeeded` sends an otaku to the profile questions.
+ * Signs up or logs in with Google. A new account is an otaku or, from their
+ * sign-ups, a shop owner or a creator. `profileNeeded` sends an otaku to the profile questions.
  */
 export async function signInWithGoogle(idToken: string, language: string, role: Role = 'user'): Promise<{ twoFactor: string } | { session: Session; profileNeeded: boolean }> {
-  const r = await live.signInWithGoogle(idToken, language, role === 'merchant' ? 'MERCHANT' : 'USER');
+  const r = await live.signInWithGoogle(idToken, language, TYPES[role]);
   if ('twoFactor' in r) return r;
   if (r.isNewUser) forgetTours(liveEmail());
   const profileNeeded = live.role === 'user' && (r.isNewUser || live.needsProfile);
@@ -79,16 +81,16 @@ function usernameFrom(name: string, email: string) {
   return base.length >= 3 ? base : `otaku_${base}`.slice(0, 24);
 }
 
-/** Creates the account on the server (an otaku or a shop owner), then the local profile. */
+/** Creates the account on the server (an otaku, a shop owner or a creator), then the local profile. */
 export async function signUpEverywhere(name: string, email: string, password: string, role: Role = 'user'): Promise<Session> {
-  await registerLive(name, email, password, role === 'merchant' ? 'MERCHANT' : 'USER');
+  await registerLive(name, email, password, TYPES[role]);
   forgetTours(live.email ?? email);
   if (role === 'user') welcomeNext.set(); // profile questions next
   return linkLocal(email, password, name);
 }
 
 /** Registers on the real server, picking a free username from the name. */
-async function registerLive(name: string, email: string, password: string, accountType: 'USER' | 'MERCHANT') {
+async function registerLive(name: string, email: string, password: string, accountType: AccountType) {
   const base = usernameFrom(name, email);
   for (let attempt = 0; ; attempt++) {
     const username = attempt === 0 ? base : `${base}_${Math.floor(1000 + Math.random() * 9000)}`;

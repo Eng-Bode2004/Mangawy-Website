@@ -78,7 +78,7 @@ export const welcomeNext = {
 /** The page someone was opening when they had to log in (?next=…); only pages of this website. */
 export const nextPage = (params: URLSearchParams) => {
   const next = params.get('next');
-  return next && /^\/(app|merchant)(\/|$)/.test(next) ? next : null;
+  return next && /^\/(app|merchant|studio)(\/|$)/.test(next) ? next : null;
 };
 /** `path`, still carrying that page. */
 export const withNext = (path: string, params: URLSearchParams) => {
@@ -87,4 +87,4 @@ export const withNext = (path: string, params: URLSearchParams) => {
 };
 
 /** Where each kind of account lands after signing in. */
-export const homeFor = (a: Account) => (a.role === 'merchant' ? '/merchant' : '/app');
+export const homeFor = (a: Account) => ({ merchant: '/merchant', creator: '/studio', user: '/app' })[a.role];

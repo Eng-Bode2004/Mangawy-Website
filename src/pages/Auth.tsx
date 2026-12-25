@@ -1,11 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, House, Store, UserRound } from 'lucide-react';
-import { ApiError, type Session } from '@/api';
+import { ArrowLeft, ArrowRight, Clapperboard, Eye, EyeOff, House, Store, UserRound } from 'lucide-react';
+import { ApiError, type Role, type Session } from '@/api';
 import { live, LiveError } from '@/api/live';
 import { finishGoogleTwoFactor, finishTwoFactor, signInEverywhere, signInWithGoogle, signUpEverywhere } from '@/lib/accountAuth';
 import { GoogleButton, googleEnabled } from '@/components/auth/GoogleButton';
 import { useStreamText } from '@/i18n/stream';
+import { useCreatorsText } from '@/i18n/creators';
 import { useI18n } from '@/i18n/I18nProvider';
 import { homeFor, nextPage, useSession, withNext } from '@/lib/session';
 import { Logo } from '@/components/ui/Logo';
@@ -88,7 +89,7 @@ function OrLine({ text }: { text: string }) {
  * Google sign-up / log-in. A new otaku (or one who never answered the profile
  * questions) goes to /welcome next; others go where they were heading.
  */
-function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSearchParams, role: 'user' | 'merchant' = 'user') {
+function useGoogleSignIn(onTwoFactor: (challenge: string) => void, params: URLSearchParams, role: Role = 'user') {
   const { t, lang } = useI18n();
   const { setAccount } = useSession();
   const navigate = useNavigate();
@@ -207,7 +208,8 @@ export function SignupPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // Google accounts with two-step sign-in finish on the log-in page.
-  const role = params.get('role') === 'merchant' ? 'merchant' : params.get('role') === 'user' ? 'user' : null;
+  const role = (['user', 'merchant', 'creator'] as const).find((r) => r === params.get('role')) ?? null;
+  const creators = useCreatorsText();
   const google = useGoogleSignIn(() => navigate(withNext('/login', params), { replace: true }), params, role ?? 'user');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -232,7 +234,8 @@ export function SignupPage() {
     } catch (err) {
       const problem = errorText(err);
       // The same person can sell too: they log in and open the shop from their profile.
-      setError(role === 'merchant' && problem.text === t.auth.errTaken ? { ...problem, text: t.auth.errTakenShop } : problem);
+      const taken = { user: t.auth.errTaken, merchant: t.auth.errTakenShop, creator: creators.signup.taken }[role];
+      setError(problem.text === t.auth.errTaken ? { ...problem, text: taken } : problem);
     } finally {
       setBusy(false);
     }
@@ -242,6 +245,7 @@ export function SignupPage() {
     const classes = [
       { key: 'user' as const, icon: UserRound, c: t.classes.otaku, tint: 'hover:border-cyan/60 hover:shadow-neon-cyan', text: 'text-cyan' },
       { key: 'merchant' as const, icon: Store, c: t.classes.merchant, tint: 'hover:border-orange/60 hover:shadow-neon', text: 'text-orange' },
+      { key: 'creator' as const, icon: Clapperboard, c: creators.class, tint: 'hover:border-[#8B5CF6]/70 hover:shadow-[0_0_24px_rgba(139,92,246,.4)]', text: 'text-[#B79CFF]' },
     ];
     return (
       <AuthLayout art="/art/auth_choice.gif">
@@ -270,15 +274,19 @@ export function SignupPage() {
     );
   }
 
-  const c = role === 'merchant' ? t.classes.merchant : t.classes.otaku;
+  const words = {
+    user: { tag: t.classes.otaku.tag, title: t.auth.signupUserTitle, copy: t.auth.signupUserCopy, name: t.auth.name, button: t.auth.signupButton },
+    merchant: { tag: t.classes.merchant.tag, title: t.auth.signupMerchantTitle, copy: t.auth.signupMerchantCopy, name: t.auth.ownerName, button: t.auth.signupMerchantButton },
+    creator: { tag: creators.class.tag, ...creators.signup },
+  }[role];
   return (
-    <AuthLayout art={role === 'merchant' ? '/art/auth_signup.gif' : '/art/auth_choice.gif'}>
+    <AuthLayout art={role === 'user' ? '/art/auth_choice.gif' : '/art/auth_signup.gif'}>
       <button type="button" onClick={() => setParams((p) => { p.delete('role'); return p; })} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-ink-muted hover:text-ink">
         <Back className="h-4 w-4" /> {t.auth.changeClass}
       </button>
-      <p className="hud-label">{c.tag}</p>
-      <h1 className="mt-2 font-display text-3xl font-black sm:text-4xl">{role === 'merchant' ? t.auth.signupMerchantTitle : t.auth.signupUserTitle}</h1>
-      <p className="mt-2 text-ink-muted">{role === 'merchant' ? t.auth.signupMerchantCopy : t.auth.signupUserCopy}</p>
+      <p className="hud-label">{words.tag}</p>
+      <h1 className="mt-2 font-display text-3xl font-black sm:text-4xl">{words.title}</h1>
+      <p className="mt-2 text-ink-muted">{words.copy}</p>
       {googleEnabled && (
         <div className="mt-8">
           {google.error && <div className="mb-3"><Alert>{google.error}</Alert></div>}
@@ -288,7 +296,7 @@ export function SignupPage() {
       )}
       <form onSubmit={submit} className={`${googleEnabled ? '' : 'mt-8 '}space-y-5`} noValidate>
         {error && !error.field && <Alert>{error.text}</Alert>}
-        <Field label={role === 'merchant' ? t.auth.ownerName : t.auth.name} error={error?.field === 'name' ? error.text : undefined}>
+        <Field label={words.name} error={error?.field === 'name' ? error.text : undefined}>
           <TextInput value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required invalid={error?.field === 'name'} />
         </Field>
         <Field label={t.auth.email} error={error?.field === 'email' ? error.text : undefined}>
@@ -298,7 +306,7 @@ export function SignupPage() {
           <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" invalid={error?.field === 'password'} />
         </Field>
         <button type="submit" disabled={busy} className="btn-primary w-full py-4 text-base">
-          {busy ? <Spinner className="text-void" /> : <>{role === 'merchant' ? t.auth.signupMerchantButton : t.auth.signupButton} <Arrow className="h-4 w-4" /></>}
+          {busy ? <Spinner className="text-void" /> : <>{words.button} <Arrow className="h-4 w-4" /></>}
         </button>
       </form>
       <p className="mt-6 text-center text-ink-muted">

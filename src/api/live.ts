@@ -37,6 +37,8 @@ interface Tokens {
   me?: LiveMe;
 }
 
+export type AccountType = 'USER' | 'MERCHANT' | 'CREATOR';
+
 type Listener = () => void;
 /** `ended`: the server refused the sign-in. `offline`: it did not answer, so nothing is known. */
 type Refreshed = 'ok' | 'ended' | 'offline';
@@ -82,7 +84,12 @@ class LiveAccount {
     return this.me ? (this.me.user.email ?? `${this.me.user.username}@google.mangawy`) : null;
   }
   get role() {
-    return this.me?.roles.includes('MERCHANT') ? ('merchant' as const) : ('user' as const);
+    if (this.me?.roles.includes('MERCHANT')) return 'merchant' as const;
+    return this.isCreator ? ('creator' as const) : ('user' as const);
+  }
+  /** A shop owner can be a creator too. */
+  get isCreator() {
+    return !!this.me?.roles.includes('CREATOR');
   }
 
   get signedIn() {
@@ -208,7 +215,7 @@ class LiveAccount {
     this.emit();
   }
 
-  async register(username: string, email: string, password: string, accountType: 'USER' | 'MERCHANT' = 'USER', displayName?: string) {
+  async register(username: string, email: string, password: string, accountType: AccountType = 'USER', displayName?: string) {
     this.store(await this.request<Tokens>('POST', '/auth/register', { username, email, password, accountType, displayName, deviceName: 'Mangawy website' }, { auth: false }));
     // Signed in right away: load the account so every page sees it.
     this.me ??= await this.request<LiveMe>('GET', '/me');
@@ -216,7 +223,7 @@ class LiveAccount {
   }
 
   /** Sign up or log in with a Google ID token (from Google's button). A new account gets `accountType`. */
-  async signInWithGoogle(idToken: string, language: string, accountType: 'USER' | 'MERCHANT' = 'USER'): Promise<{ twoFactor: string } | { isNewUser: boolean }> {
+  async signInWithGoogle(idToken: string, language: string, accountType: AccountType = 'USER'): Promise<{ twoFactor: string } | { isNewUser: boolean }> {
     const r = await this.request<(Tokens & { isNewUser?: boolean }) | { twoFactorRequired: true; challengeToken: string }>(
       'POST',
       '/auth/oauth/google',
@@ -292,6 +299,8 @@ export interface AnimeCard {
   kind: TitleKind;
   /** Episodes (or the film) that can be watched now. */
   playableEpisodes: number;
+  /** Who made it, for titles published by a creator on Mangawy (missing on older backends). */
+  creator?: { handle: string; name: string; verified: boolean } | null;
 }
 
 export type TitleKind = 'movie' | 'series' | 'music';
@@ -370,7 +379,7 @@ const qs = (o: Record<string, string | number | undefined>) =>
         .join('&');
 
 /** The parts of the Home page, as admins arrange them. */
-export type HomeKey = 'spotlight' | 'ready' | 'series' | 'discover' | 'movies' | 'top' | 'genres' | 'manga' | 'shops';
+export type HomeKey = 'spotlight' | 'ready' | 'creators' | 'series' | 'discover' | 'movies' | 'top' | 'genres' | 'manga' | 'shops';
 /** `items`: the titles of a part that lists some. */
 export interface HomePart {
   key: HomeKey;

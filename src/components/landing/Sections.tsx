@@ -15,7 +15,9 @@ import {
   Store,
   Trophy,
   UserRound,
+  Clapperboard,
 } from 'lucide-react';
+import { useCreatorsText } from '@/i18n/creators';
 import { APP_DOWNLOAD_URL } from '@/api/app';
 import { useAppRelease } from '@/hooks/useAppRelease';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -104,10 +106,12 @@ function StatBar({ label, value, color }: { label: string; value: number; color:
 
 export function ClassSelect() {
   const { t } = useI18n();
+  const creators = useCreatorsText();
   const ref = useReveal<HTMLElement>();
   const classes = [
     { key: 'otaku', to: '/signup?role=user', icon: UserRound, art: ART.eren, accent: 'from-cyan/30', glow: 'hover:shadow-neon-cyan', bar: 'bg-cyan', c: t.classes.otaku },
     { key: 'merchant', to: '/signup?role=merchant', icon: Store, art: ART.chest, accent: 'from-orange/30', glow: 'hover:shadow-neon', bar: 'bg-orange', c: t.classes.merchant },
+    { key: 'creator', to: '/signup?role=creator', icon: Clapperboard, art: null, accent: 'from-[#8B5CF6]/40', glow: 'hover:shadow-[0_0_30px_rgba(139,92,246,.45)]', bar: 'bg-[#8B5CF6]', c: creators.class },
   ];
   return (
     <section ref={ref} id="classes" className="relative overflow-hidden px-5 py-28 sm:px-10">
@@ -116,12 +120,16 @@ export function ClassSelect() {
         <p data-reveal className="hud-label text-center">{t.classes.kicker}</p>
         <h2 data-reveal className="mt-3 text-center font-display text-4xl font-black sm:text-5xl">{t.classes.title}</h2>
         <p data-reveal className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">{t.classes.copy}</p>
-        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {classes.map(({ key, to, icon: Icon, art, accent, glow, bar, c }) => (
             <Link key={key} to={to} data-reveal className={`group panel brackets cut relative overflow-hidden p-7 transition duration-500 hover:-translate-y-1 ${glow}`}>
               <div className={`absolute inset-0 bg-gradient-to-br ${accent} to-transparent opacity-60 transition group-hover:opacity-100`} />
-              <img src={art} alt="" className="pointer-events-none absolute -bottom-6 end-[-1.5rem] h-56 w-56 object-contain opacity-80 drop-shadow-[0_20px_40px_rgba(0,0,0,.6)] transition duration-700 group-hover:scale-110 sm:h-64 sm:w-64" />
-              <div className="relative max-w-[60%]">
+              {art ? (
+                <img src={art} alt="" className="pointer-events-none absolute -bottom-6 end-[-1.5rem] h-56 w-56 object-contain opacity-80 drop-shadow-[0_20px_40px_rgba(0,0,0,.6)] transition duration-700 group-hover:scale-110 sm:h-64 sm:w-64 lg:h-52 lg:w-52" />
+              ) : (
+                <Icon strokeWidth={0.7} className="pointer-events-none absolute -bottom-8 end-[-1.5rem] h-56 w-56 -rotate-12 text-[#B79CFF] opacity-60 drop-shadow-[0_0_30px_rgba(139,92,246,.8)] transition duration-700 group-hover:-rotate-6 group-hover:scale-110 lg:h-52 lg:w-52" />
+              )}
+              <div className="relative max-w-[60%] lg:max-w-[68%]">
                 <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/10 bg-void/60">
                   <Icon className="h-6 w-6" />
                 </span>

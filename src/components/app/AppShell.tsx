@@ -1,10 +1,13 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BookOpen, Compass, Film, History, Home, LogOut, Menu, MessagesSquare, Package, ShoppingBag, Store, Trophy, Tv, UserRound, X } from 'lucide-react';
+import { BookOpen, Clapperboard, Compass, Film, History, Home, LogOut, Menu, MessagesSquare, Package, ShoppingBag, Store, Sparkles, Trophy, Tv, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useTitlesText } from '@/i18n/titles';
 import { useShoppingText } from '@/i18n/shopping';
 import { useCommunityText } from '@/i18n/community';
+import { useCreatorsText } from '@/i18n/creators';
+import { live } from '@/api/live';
+import { useLive } from '@/hooks/useLive';
 import { useCommunityConnection, useUnread } from '@/lib/community';
 import { MawyChat } from './MawyChat';
 import { useSession, useSignOut } from '@/lib/session';
@@ -22,12 +25,14 @@ export function useNav() {
   const tt = useTitlesText();
   const st = useShoppingText();
   const ct = useCommunityText();
+  const cr = useCreatorsText();
   return [
     { to: '/app', end: true, icon: Home, label: t.app.nav.home },
     { to: '/app/series', icon: Tv, label: tt.nav.series },
     { to: '/app/movies', icon: Film, label: tt.nav.movies },
     { to: '/app/discover', icon: Compass, label: tt.nav.discover },
     { to: '/app/manga', icon: BookOpen, label: t.app.nav.manga },
+    { to: '/app/creators', icon: Sparkles, label: cr.nav },
     { to: '/app/community', icon: MessagesSquare, label: ct.nav },
     { to: '/app/arena', icon: Trophy, label: t.app.nav.community },
     { to: '/app/shops', icon: ShoppingBag, label: t.app.nav.shops },
@@ -92,6 +97,10 @@ export function AppShell() {
   const { account } = useSession();
   const signOut = useSignOut();
   const nav = useNav();
+  useLive();
+  const { myStudio } = useCreatorsText();
+  // A studio and a shop can belong to the same person.
+  const mine = [...(live.isCreator || account?.role === 'creator' ? [{ to: '/studio', icon: Clapperboard, label: myStudio }] : []), ...(account?.role === 'merchant' ? [{ to: '/merchant', icon: Store, label: t.app.nav.myShop }] : [])];
   const location = useLocation();
   const immersive = /\/(watch|read)\//.test(location.pathname);
   const inChat = /^\/app\/community/.test(location.pathname);
@@ -139,12 +148,12 @@ export function AppShell() {
               {to === '/app/arena' && <NavBadge of="arena" className="ms-auto" />}
             </NavLink>
           ))}
-          {account?.role === 'merchant' && (
-            <NavLink to="/merchant" className="mt-4 flex items-center gap-3 rounded-xl border border-orange/30 px-3 py-2.5 text-[15px] font-bold text-plasma hover:bg-orange/10">
-              <Store className="h-[18px] w-[18px]" />
-              {t.app.nav.myShop}
+          {mine.map(({ to, icon: Icon, label }) => (
+            <NavLink key={to} to={to} className="!mt-3 flex items-center gap-3 rounded-xl border border-orange/30 px-3 py-2.5 text-[15px] font-bold text-plasma hover:bg-orange/10">
+              <Icon className="h-[18px] w-[18px]" />
+              {label}
             </NavLink>
-          )}
+          ))}
         </nav>
         <XpWidget />
         <div className="mt-4 flex items-center gap-2">
@@ -157,13 +166,13 @@ export function AppShell() {
 
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.07] bg-void/50 px-4 py-3 backdrop-blur-2xl backdrop-saturate-150 lg:hidden">
-        <Logo to="/app" compactOnPhone={account?.role === 'merchant'} />
+        <Logo to="/app" compactOnPhone={mine.length > 0} />
         <div className="flex items-center gap-2">
-          {account?.role === 'merchant' && (
-            <NavLink to="/merchant" className="grid h-10 w-10 place-items-center rounded-xl border border-orange/30 text-plasma" aria-label={t.app.nav.myShop}>
-              <Store className="h-4 w-4" />
+          {mine.map(({ to, icon: Icon, label }) => (
+            <NavLink key={to} to={to} className="grid h-10 w-10 place-items-center rounded-xl border border-orange/30 text-plasma" aria-label={label}>
+              <Icon className="h-4 w-4" />
             </NavLink>
-          )}
+          ))}
           <LangToggle />
           <NavLink to="/app/profile" aria-label={t.app.nav.profile}>
             {account && <Avatar account={account} size={38} />}
@@ -193,12 +202,12 @@ export function AppShell() {
                   {to === '/app/arena' && <NavBadge of="arena" className="ms-auto" />}
                 </NavLink>
               ))}
-              {account?.role === 'merchant' && (
-                <NavLink to="/merchant" className="flex items-center gap-2.5 rounded-xl border border-orange/30 px-3 py-3 text-sm font-bold text-plasma">
-                  <Store className="h-[18px] w-[18px] shrink-0" />
-                  <span className="truncate">{t.app.nav.myShop}</span>
+              {mine.map(({ to, icon: Icon, label }) => (
+                <NavLink key={to} to={to} className="flex items-center gap-2.5 rounded-xl border border-orange/30 px-3 py-3 text-sm font-bold text-plasma">
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  <span className="truncate">{label}</span>
                 </NavLink>
-              )}
+              ))}
             </div>
             <div className="mt-3">
               <XpWidget />
